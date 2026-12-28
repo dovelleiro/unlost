@@ -1,0 +1,13 @@
+# Nextflow execution files
+work/
+.nextflow*
+results/
+
+# Apptainer binary images (keep .def recipes tracked)
+containers/*.sif
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
