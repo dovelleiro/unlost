@@ -7,7 +7,7 @@ repo_name: dovelleiro/unlost
 theme:
   name: material
   favicon: pics/icon_transparent.png
-  logo: pics/logo_transparent.png
+  logo: pics/logo_white.png
   palette:
     # Light mode (Deep Navy + Cyan-Teal)
     - media: "(prefers-color-scheme: light)"
