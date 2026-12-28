@@ -1,13 +1,13 @@
 site_name: UnlostDx
 site_description: A Genomic Workflow for the Study of Rare Diseases
-site_url: https://github.io
-repo_url: https://github.com
+site_url: https://dovelleiro.github.io/unlost/
+repo_url: https://github.com/dovelleiro/unlost
 repo_name: dovelleiro/unlost
 
 theme:
   name: material
-  favicon: docs/pics/icon_blue.jpg
-  logo: docs/pics/logo_transparent.png
+  favicon: pics/icon_transparent.png
+  logo: pics/logo_transparent.png
   palette:
     # Light mode (Deep Navy + Cyan-Teal)
     - media: "(prefers-color-scheme: light)"
