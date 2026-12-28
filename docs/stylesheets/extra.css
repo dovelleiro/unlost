@@ -1,0 +1,10 @@
+/* Slightly reduce main body text and code block font sizes */
+.md-typeset {
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.md-typeset code,
+.md-typeset pre {
+  font-size: 0.85em;
+}
