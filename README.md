@@ -1,12 +1,9 @@
 <div align="center">
-  <a href="https://dovelleiro.github.io/unlost/">
-    <picture>
-      <source media="(prefers-color-scheme: light)" srcset="docs/pics/logo_transparent.png">
-      <img alt="UnlostDx Logo" src="pics/logo_transparent.png" width="190">
-    </picture>
+  <a href="https://github.io">
+    <img alt="UnlostDx Logo" src="docs/pics/logo_transparent.png" width="190">
   </a>
   <p>
-    <strong>Documentation:</strong> <a href="https://dovelleiro.github.io/unlost/">https://dovelleiro.github.io/unlost/</a>
+    <strong>Documentation:</strong> <a href="https://github.io">https://github.io</a>
   </p>
   <h1>UnlostDx: A Genomic Workflow for the Study of Rare Diseases</h1>
   <p>
@@ -15,6 +12,7 @@
     <a href="https://opensource.org"><img src="https://shields.io" alt="License: MIT"></a>
   </p>
 </div>
+
 
 ## Overview
 **UnlostDx** is a reproducible Nextflow DSL2 bioinformatics pipeline designed to prioritize candidate variants and assist clinicians in diagnosing unresolved rare disease cases. It runs seamlessly on both local Linux workstations and Slurm HPC clusters using custom-built Apptainer `.sif` images.
