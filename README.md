@@ -4,9 +4,6 @@
   </a>
   <p>
     <a href="https://dovelleiro.github.io/unlost/">https://dovelleiro.github.io/unlost/</a>
-    <a href="https://nextflow.io"><img src="https://shields.io" alt="Nextflow"></a>
-    <a href="https://apptainer.org"><img src="https://shields.io" alt="Apptainer"></a>
-    <a href="https://opensource.org"><img src="https://shields.io" alt="License: MIT"></a>
   </p>
 </div>
 
@@ -53,3 +50,11 @@ PROBAND_01,/path/to/proband_R1.fastq.gz,/path/to/proband_R2.fastq.gz,HP:0001250;
 
 ## Citation
 If you use **UnlostDx** in your clinical research, please cite this repository.
+
+<div align="center">
+  <p>
+    <a href="https://nextflow.io"><img src="https://shields.io" alt="Nextflow"></a>
+    <a href="https://apptainer.org"><img src="https://shields.io" alt="Apptainer"></a>
+    <a href="https://opensource.org"><img src="https://shields.io" alt="License: MIT"></a>
+  </p>
+</div>
