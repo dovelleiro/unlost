@@ -1,9 +1,8 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="pics/logo_transparent.png">
-    <img alt="UnlostDx Logo" src="pics/logo_transparent.png" width="190">
+    <img alt="UnlostDx Logo" src="pics/logo_transparent.png" width="250">
   </picture>
-  <h1>UnlostDx: A Genomic Workflow for the Study of Rare Diseases</h1>
   <p>
     <a href="https://nextflow.io"><img src="https://shields.io" alt="Nextflow"></a>
     <a href="https://opensource.org"><img src="https://shields.io" alt="License: MIT"></a>
