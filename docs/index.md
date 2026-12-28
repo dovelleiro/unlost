@@ -1,6 +1,6 @@
 <div align="center">
   <img src="pics/logo_transparent.png" alt="UnlostDx Logo" width="240">
-  <h1></h1>
+  <h1>UnlostDx: A Genomic Workflow for the Study of Rare Diseases</h1>
   <p><em>Reproducible, HPO-driven clinical variant prioritization for unresolved rare disease cases.</em></p>
 </div>
 
