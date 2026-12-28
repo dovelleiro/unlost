@@ -1,6 +1,6 @@
 <div align="center">
   <img src="pics/logo_transparent.png" alt="UnlostDx Logo" width="240">
-  <p><em>UnlostDx: A Genomic Workflow for the Study of Rare Diseases.</em></p>
+  <p><em>A Genomic Workflow for the Study of Rare Diseases.</em></p>
 </div>
 
 ---
