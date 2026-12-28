@@ -1,0 +1,45 @@
+site_name: UnlostDx
+site_description: A Genomic Workflow for the Study of Rare Diseases
+site_url: https://github.io
+repo_url: https://github.com
+repo_name: dovelleiro/unlost
+
+theme:
+  name: material
+  favicon: docs/pics/icon_blue.jpg
+  logo: docs/pics/logo_transparent.png
+  palette:
+    # Light mode (Deep Navy + Cyan-Teal)
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    # Dark mode (Midnight Navy + Cyan-Teal)
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Usage & Profiles: usage.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
