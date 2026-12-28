@@ -1,0 +1,23 @@
+<svg xmlns="http://w3.org" viewBox="0 0 445 120" width="445" height="120">
+  <g transform="translate(8, 5)" fill="none" stroke-width="11" stroke-linecap="round">
+    <!-- Base pair rungs -->
+    <line x1="22" y1="18" x2="68" y2="18" stroke="#3B82F6"/>
+    <line x1="18" y1="42" x2="45" y2="42" stroke="#00E5FF"/>
+    <line x1="45" y1="42" x2="72" y2="42" stroke="#3B82F6"/>
+    <line x1="14" y1="55" x2="34" y2="55" stroke="#00E5FF"/>
+    <line x1="56" y1="55" x2="76" y2="55" stroke="#3B82F6"/>
+    <line x1="18" y1="68" x2="45" y2="68" stroke="#00E5FF"/>
+    <line x1="45" y1="68" x2="72" y2="68" stroke="#3B82F6"/>
+    <line x1="22" y1="92" x2="68" y2="92" stroke="#3B82F6"/>
+    <!-- Royal Blue Strand -->
+    <path d="M 15 5 C 15 35, 75 35, 75 55 C 75 75, 15 75, 15 105" stroke="#3B82F6"/>
+    <!-- Electric Cyan Strand -->
+    <path d="M 75 5 C 75 35, 15 35, 15 55 C 15 75, 75 75, 75 105" stroke="#00E5FF"/>
+    <!-- Central Diagnostic Node (transparent center) -->
+    <circle cx="45" cy="55" r="10" fill="none" stroke="#00E5FF" stroke-width="7"/>
+  </g>
+  <!-- Tightly Cropped Typography -->
+  <text x="108" y="81" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="66" font-weight="700" letter-spacing="-1.5">
+    <tspan fill="#3B82F6">Unlost</tspan><tspan fill="#00E5FF">Dx</tspan>
+  </text>
+</svg>
