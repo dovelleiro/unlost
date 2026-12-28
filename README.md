@@ -4,9 +4,6 @@
   </a>
   <p>
     <a href="https://dovelleiro.github.io/unlost/">https://dovelleiro.github.io/unlost/</a>
-  </p>
-  <h1>UnlostDx: A Genomic Workflow for the Study of Rare Diseases</h1>
-  <p>
     <a href="https://nextflow.io"><img src="https://shields.io" alt="Nextflow"></a>
     <a href="https://apptainer.org"><img src="https://shields.io" alt="Apptainer"></a>
     <a href="https://opensource.org"><img src="https://shields.io" alt="License: MIT"></a>
