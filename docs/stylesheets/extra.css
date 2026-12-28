@@ -1,4 +1,4 @@
-/* Slightly reduce main body text and code block font sizes */
+/* Compact body text and code blocks */
 .md-typeset {
   font-size: 0.72rem;
   line-height: 1.55;
@@ -7,4 +7,22 @@
 .md-typeset code,
 .md-typeset pre {
   font-size: 0.85em;
+}
+
+/* Smaller, tighter page titles and section headings */
+.md-typeset h1 {
+  font-size: 1.35rem;
+  margin-bottom: 0.8rem;
+}
+
+.md-typeset h2 {
+  font-size: 1.1rem;
+  margin-top: 1.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.md-typeset h3 {
+  font-size: 0.95rem;
+  margin-top: 1.1rem;
+  margin-bottom: 0.4rem;
 }
