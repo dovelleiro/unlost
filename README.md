@@ -1,9 +1,9 @@
 <div align="center">
-  <a href="https://github.io">
+  <a href="https://dovelleiro.github.io/unlost/">
     <img alt="UnlostDx Logo" src="docs/pics/logo_transparent.png" width="190">
   </a>
   <p>
-    <strong>Documentation:</strong> <a href="https://github.io">https://github.io</a>
+    <a href="https://dovelleiro.github.io/unlost/">https://dovelleiro.github.io/unlost/</a>
   </p>
   <h1>UnlostDx: A Genomic Workflow for the Study of Rare Diseases</h1>
   <p>
