@@ -21,3 +21,5 @@ nextflow run main.nf \
     --genome GRCh38 \
     --outdir results
 ```
+
+
