@@ -6,7 +6,7 @@ repo_name: dovelleiro/unlost
 
 theme:
   name: material
-  favicon: pics/icon_blue.jpg
+  favicon: pics/icon_transparent.png
   logo: pics/icon_transparent.svg
   palette:
     # Light mode (Black header + Cyan-Teal accents)
