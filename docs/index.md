@@ -1,6 +1,7 @@
 <div align="center">
   <img src="pics/logo_transparent.png" alt="UnlostDx Logo" width="240">
-  <p><em>A Genomic Workflow for the Study of Rare Diseases.</em></p>
+  <h1></h1>
+  <p><em>Reproducible, HPO-driven clinical variant prioritization for unresolved rare disease cases.</em></p>
 </div>
 
 ---
@@ -21,5 +22,3 @@ nextflow run main.nf \
     --genome GRCh38 \
     --outdir results
 ```
-
-
