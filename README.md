@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://dovelleiro.github.io/unlost/">
-    <img alt="UnlostDx Logo" src="docs/pics/logo_transparent.svg" width="190">
+    <img alt="UnlostDx Logo" src="docs/pics/logo_transparent.png" width="190">
   </a>
   <p>
     <a href="https://dovelleiro.github.io/unlost/">https://dovelleiro.github.io/unlost/</a>
