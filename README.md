@@ -1,8 +1,8 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="pics/logo_black.jpg">
-    <source media="(prefers-color-scheme: light)" srcset="pics/logo_white.jpg">
-    <img alt="UnlostDx Logo" src="pics/logo_white.jpg" width="380">
+    <source media="(prefers-color-scheme: light)" srcset="pics/logo_transparent.png">
+    <img alt="UnlostDx Logo" src="pics/logo_transparent.png" width="190">
   </picture>
   <h1>UnlostDx: A Genomic Workflow for the Study of Rare Diseases</h1>
   <p>
@@ -35,5 +35,3 @@ PROBAND_01,/path/to/proband_R1.fastq.gz,/path/to/proband_R2.fastq.gz,HP:0001250;
 
 ## Citation
 If you use **UnlostDx** in your clinical research, please cite this repository.
-
-
