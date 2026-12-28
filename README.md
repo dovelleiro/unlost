@@ -1,6 +1,5 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="pics/logo_black.jpg">
     <source media="(prefers-color-scheme: light)" srcset="pics/logo_transparent.png">
     <img alt="UnlostDx Logo" src="pics/logo_transparent.png" width="190">
   </picture>
