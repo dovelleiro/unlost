@@ -26,3 +26,14 @@
   margin-top: 1.1rem;
   margin-bottom: 0.4rem;
 }
+
+/* Darker midnight navy top banner and navigation tabs */
+.md-header,
+.md-tabs {
+  background-color: #0B132B;
+}
+
+/* Optional: subtle cyan bottom border on the banner for a clean clinical look */
+.md-header {
+  border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+}
