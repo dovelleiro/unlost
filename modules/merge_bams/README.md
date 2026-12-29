@@ -1,28 +1,22 @@
 # merge_bams
 
-TODO: Add a brief description of what `merge_bams` does.
+Merges multiple lane-level BAM files per sample using `samtools merge` (or copies single-lane BAMs directly) and generates a `.bai` index.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.exome:0.1`
+* **Resources:** `5 CPUs` · `20 GB RAM`
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_id), path(bams)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_id, bams)` | `tuple` | `[val, path(bams)]` | Sample identifier and grouped list of lane BAM files |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple   val(sample_id), path("${sample_id}.merged.bam"),` | `-` | TODO: Describe output |
-| `-` | `path("${sample_id}.merged.bam.bai")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `merged_bam` | `tuple` | `[sample_id, ${sample_id}.merged.bam, ${sample_id}.merged.bam.bai]` | Sample-level merged BAM and BAI index |
 
 ## Usage Example
 
@@ -30,8 +24,6 @@ TODO: Add a brief description of what `merge_bams` does.
 include { merge_bams } from '../modules/merge_bams'
 
 workflow {
-    merge_bams (
-        // TODO: add input channels
-    )
+    merge_bams(grouped_bams_ch)
 }
 ```

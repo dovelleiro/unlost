@@ -1,29 +1,29 @@
 # split_intervals
 
-TODO: Add a brief description of what `split_intervals` does.
+Divides target genomic intervals (padded with `-ip 100`) into `params.scatter_count` sub-interval lists using `gatk SplitIntervals` for parallel variant calling.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
+* **Resources:** `1 CPU` · `4 GB RAM` (`-Xmx3g`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path(dedup_bam), path(dedup_bam_index), val(kit)` | `channel` | `-` | TODO: Describe input |
-| `path gatkbundle` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, dedup_bam, dedup_bam_index, kit)` | `tuple` | `[val, *.bam, *.bai, val]` | Sample ID, analysis-ready BAM/BAI (passed through), and target kit |
+| `gatkbundle` | `path` | Directory | Reference FASTA and WGS calling regions |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple   val(sample_name), path("interval_files/*.interval_list"),` | `-` | TODO: Describe output |
-| `-` | `path(dedup_bam), path(dedup_bam_index)` | `-` | TODO: Describe output |
+| `scattered_intervals` | `tuple` | `[sample_name, interval_files/*.interval_list, bam, bai]` | Sample ID, list of split `.interval_list` files, and associated BAM/BAI |
 
-## Parameters (`ext.args` / `params`)
+## Parameters
 
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| Parameter | Description |
+| :--- | :--- |
+| `params.scatter_count` | Number of interval shards generated per sample |
 
 ## Usage Example
 
@@ -31,8 +31,6 @@ TODO: Add a brief description of what `split_intervals` does.
 include { split_intervals } from '../modules/split_intervals'
 
 workflow {
-    split_intervals (
-        // TODO: add input channels
-    )
+    split_intervals(split_intervals_data, gatk_bundle_ch)
 }
 ```

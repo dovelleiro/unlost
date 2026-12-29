@@ -1,27 +1,23 @@
 # merge_gvcfs
 
-TODO: Add a brief description of what `merge_gvcfs` does.
+Combines scattered interval GVCF shards back into a single whole-sample indexed GVCF using `gatk MergeVcfs`.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
+* **Resources:** `2 CPUs` · `5 GB RAM` (`-Xmx4g`)
+* **Publish Directory:** `params.outdir_gvcfs` (`mode: 'copy'`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path(gvcf_files)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, gvcf_files)` | `tuple` | `[val, path(gvcf_files)]` | Sample ID and grouped list of scattered `.g.vcf.gz` files |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), path("${sample_name}.g.vcf.gz"), path("${sample_name}.g.vcf.gz.tbi")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `merged_gvcf` | `tuple` | `[sample_name, ${sample_name}.g.vcf.gz, ${sample_name}.g.vcf.gz.tbi]` | Whole-sample merged GVCF and index |
 
 ## Usage Example
 
@@ -29,8 +25,6 @@ TODO: Add a brief description of what `merge_gvcfs` does.
 include { merge_gvcfs } from '../modules/merge_gvcfs'
 
 workflow {
-    merge_gvcfs (
-        // TODO: add input channels
-    )
+    merge_gvcfs(merge_input)
 }
 ```

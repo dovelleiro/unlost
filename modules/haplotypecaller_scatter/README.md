@@ -1,29 +1,23 @@
 # haplotypecaller_scatter
 
-TODO: Add a brief description of what `haplotypecaller_scatter` does.
+Runs `gatk HaplotypeCaller` in `-ERC GVCF` mode on a single genomic interval shard (`--max-alternate-alleles 3 --read-filter OverclippedReadFilter`).
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
+* **Resources:** `5 CPUs` · `10 GB RAM` (`-Xmx8g`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path(dedup_bam), path(dedup_bam_index), path(interval_file)` | `channel` | `-` | TODO: Describe input |
-| `path gatkbundle` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, dedup_bam, dedup_bam_index, interval_file)` | `tuple` | `[val, *.bam, *.bai, *.interval_list]` | Sample ID, recalibrated BAM/BAI, and a single scattered interval file |
+| `gatkbundle` | `path` | Directory | Reference directory containing `Homo_sapiens_assembly38.fasta` |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), path("${sample_name}_${interval_file.baseName}.g.vcf.gz"),` | `-` | TODO: Describe output |
-| `-` | `path("${sample_name}_${interval_file.baseName}.g.vcf.gz.tbi")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `gvcf_shard` | `tuple` | `[sample_name, ${sample_name}_${interval}.g.vcf.gz, *.g.vcf.gz.tbi]` | Per-interval GVCF and Tabix index |
 
 ## Usage Example
 
@@ -31,8 +25,6 @@ TODO: Add a brief description of what `haplotypecaller_scatter` does.
 include { haplotypecaller_scatter } from '../modules/haplotypecaller_scatter'
 
 workflow {
-    haplotypecaller_scatter (
-        // TODO: add input channels
-    )
+    haplotypecaller_scatter(haplo_input, gatk_bundle_ch)
 }
 ```

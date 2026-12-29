@@ -1,27 +1,26 @@
 # gatk_filtervcf
 
-TODO: Add a brief description of what `gatk_filtervcf` does.
+Splits SNPs and indels (`SelectVariants`), applies GATK best-practice hard filters (`VariantFiltration`), and merges the filtered calls (`MergeVcfs`).
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
+* **Resources:** `5 CPUs` · `10 GB RAM` (`-Xmx8g`, `errorStrategy 'retry'`, `maxRetries 3`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path (vcf), path (vcf_tbi)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, vcf, vcf_tbi)` | `tuple` | `[val, *.vcf.gz, *.vcf.gz.tbi]` | Sample ID, normalized VCF, and index |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), path ("${sample_name}.filtered.vcf.gz"), path ("${sample_name}.filtered.vcf.gz.tbi")` | `-` | TODO: Describe output |
+| `filtered_vcf` | `tuple` | `[sample_name, ${sample_name}.filtered.vcf.gz, ${sample_name}.filtered.vcf.gz.tbi]` | Filtered VCF containing `PASS` and filter-annotated SNPs/indels |
 
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+## Applied Filter Thresholds
+* **SNPs:** `QD < 2.0`, `QUAL < 30.0`, `SOR > 3.0`, `FS > 60.0`, `MQ < 40.0`, `MQRankSum < -12.5`, `ReadPosRankSum < -8.0`
+* **Indels:** `QD < 2.0`, `QUAL < 30.0`, `FS > 200.0`, `ReadPosRankSum < -20.0`
 
 ## Usage Example
 
@@ -29,8 +28,6 @@ TODO: Add a brief description of what `gatk_filtervcf` does.
 include { gatk_filtervcf } from '../modules/gatk_filtervcf'
 
 workflow {
-    gatk_filtervcf (
-        // TODO: add input channels
-    )
+    gatk_filtervcf(norm_vcf_ch)
 }
 ```

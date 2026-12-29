@@ -1,32 +1,24 @@
 # exomiser
 
-TODO: Add a brief description of what `exomiser` does.
+Scores and prioritizes candidate variants and genes on GRCh38 using **Exomiser CLI (`v15.1.0`)** and sample HPO phenotypes.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.exomiser.lirical:0.2`
+* **Resources:** `5 CPUs` · `10 GB RAM` (`-Xmx8g`)
+* **Publish Directory:** `params.outdir_prioritization` (`mode: 'copy'`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple   val(sample_name), path (application_properties), path (yml),` | `channel` | `-` | TODO: Describe input |
-| `val (algorithm), val (hpos), path (vcf), path (vcf_tbi)` | `channel` | `-` | TODO: Describe input |
-| `path (exomiser_data)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, application_properties, yml, algorithm, hpos, vcf, vcf_tbi)` | `tuple` | `[val, file, *.yml, val, val, *.vcf.gz, *.vcf.gz.tbi]` | Sample ID, Exomiser configs, prioritiser algorithm, HPOs, and filtered VCF/index |
+| `exomiser_data` | `path` | Directory | Exomiser hg38 and phenotype reference databases |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), val(algorithm),` | `-` | TODO: Describe output |
-| `-` | `path ("${sample_name}_exomiser_${algorithm}.variants.tsv"),` | `-` | TODO: Describe output |
-| `-` | `path ("${sample_name}_exomiser_${algorithm}.genes.tsv"),` | `-` | TODO: Describe output |
-| `-` | `path ("${sample_name}_exomiser_${algorithm}.html")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `prioritized` | `tuple` | `[sample_name, algorithm, *.variants.tsv, *.genes.tsv, *.html]` | Variant-level TSV, gene-level TSV, and interactive HTML report per algorithm |
 
 ## Usage Example
 
@@ -34,8 +26,6 @@ TODO: Add a brief description of what `exomiser` does.
 include { exomiser } from '../modules/exomiser'
 
 workflow {
-    exomiser (
-        // TODO: add input channels
-    )
+    exomiser(exomiser_input_ch, params.exomiser_data)
 }
 ```

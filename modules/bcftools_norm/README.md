@@ -1,28 +1,23 @@
 # bcftools_norm
 
-TODO: Add a brief description of what `bcftools_norm` does.
+Splits multiallelic records (`-m -any`) and left-aligns indels against GRCh38 (`--check-ref w`) prior to variant hard-filtering.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
+* **Resources:** `2 CPUs` · `4 GB RAM`
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path(vcf), path(vcf_tbi)` | `channel` | `-` | TODO: Describe input |
-| `path gatkbundle` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, vcf, vcf_tbi)` | `tuple` | `[val, *.vcf.gz, *.vcf.gz.tbi]` | Sample ID, genotyped VCF, and index |
+| `gatkbundle` | `path` | Directory | Reference directory containing `Homo_sapiens_assembly38.fasta` |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), path("${sample_name}.norm.vcf.gz"), path("${sample_name}.norm.vcf.gz.tbi")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `norm_vcf` | `tuple` | `[sample_name, ${sample_name}.norm.vcf.gz, ${sample_name}.norm.vcf.gz.tbi]` | Normalized, biallelic VCF and Tabix index |
 
 ## Usage Example
 
@@ -30,8 +25,6 @@ TODO: Add a brief description of what `bcftools_norm` does.
 include { bcftools_norm } from '../modules/bcftools_norm'
 
 workflow {
-    bcftools_norm (
-        // TODO: add input channels
-    )
+    bcftools_norm(genotypegvcfs_ch, gatk_bundle_ch)
 }
 ```

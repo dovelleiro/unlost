@@ -1,27 +1,23 @@
 # exomiser_lirical_vep_Excel
 
-TODO: Add a brief description of what `exomiser_lirical_vep_Excel` does.
+Formats the merged Exomiser, LIRICAL, and VEP master TSV into a structured, clinician-ready Excel workbook (`*.master_annotated.xlsx`) via `report_merged.R`.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/rbase`
+* **Resources:** `4 CPUs` · `8 GB RAM`
+* **Publish Directory:** `params.merged_results` (`mode: 'copy'`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path(tsv)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, tsv)` | `tuple` | `[val, *.master_annotated.tsv]` | Sample ID and merged master TSV from `merge_exomiser_lirical_vep` |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), path("${sample_name}.master_annotated.xlsx")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `excel_report` | `tuple` | `[sample_name, ${sample_name}.master_annotated.xlsx]` | Sample ID and formatted multi-sheet Excel report |
 
 ## Usage Example
 
@@ -29,8 +25,6 @@ TODO: Add a brief description of what `exomiser_lirical_vep_Excel` does.
 include { exomiser_lirical_vep_Excel } from '../modules/exomiser_lirical_vep_Excel'
 
 workflow {
-    exomiser_lirical_vep_Excel (
-        // TODO: add input channels
-    )
+    exomiser_lirical_vep_Excel(merge_results_ch)
 }
 ```

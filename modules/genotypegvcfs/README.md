@@ -1,28 +1,23 @@
 # genotypegvcfs
 
-TODO: Add a brief description of what `genotypegvcfs` does.
+Performs genotyping on merged sample GVCFs against GRCh38 (`Homo_sapiens_assembly38.fasta`) using `gatk GenotypeGVCFs`.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
+* **Resources:** `5 CPUs` · `10 GB RAM` (`-Xmx8g`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path (gvcf), path (gvcb_tbi)` | `channel` | `-` | TODO: Describe input |
-| `path(gatkbundle)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, gvcf, gvcb_tbi)` | `tuple` | `[val, *.g.vcf.gz, *.g.vcf.gz.tbi]` | Sample ID, merged GVCF, and Tabix index |
+| `gatkbundle` | `path` | Directory | Reference directory containing `Homo_sapiens_assembly38.fasta` |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), path ("${sample_name}.vcf.gz"), path ("${sample_name}.vcf.gz.tbi")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `vcf` | `tuple` | `[sample_name, ${sample_name}.vcf.gz, ${sample_name}.vcf.gz.tbi]` | Genotyped VCF and Tabix index |
 
 ## Usage Example
 
@@ -30,8 +25,6 @@ TODO: Add a brief description of what `genotypegvcfs` does.
 include { genotypegvcfs } from '../modules/genotypegvcfs'
 
 workflow {
-    genotypegvcfs (
-        // TODO: add input channels
-    )
+    genotypegvcfs(merged_gvcf_ch, gatk_bundle_ch)
 }
 ```

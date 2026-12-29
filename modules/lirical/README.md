@@ -1,32 +1,26 @@
 # lirical
 
-TODO: Add a brief description of what `lirical` does.
+Computes likelihood-ratio clinical interpretation scores for candidate diseases, genes, and variants on GRCh38 using **LIRICAL CLI (`v2.4.2`)** and observed HPO terms.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.exomiser.lirical:0.2`
+* **Resources:** `4 CPUs` · `8 GB RAM`
+* **Publish Directory:** `params.outdir_prioritization` (`mode: 'copy'`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name), path(vcf), path(vcf_tbi), val(hpos)` | `channel` | `-` | TODO: Describe input |
-| `path lirical_data` | `channel` | `-` | TODO: Describe input |
-| `path exomiser_data` | `channel` | `-` | TODO: Describe input |
-| `val  exomiser_data_version` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, vcf, vcf_tbi, hpos)` | `tuple` | `[val, *.vcf.gz, *.vcf.gz.tbi, val]` | Sample ID, filtered VCF/index, and observed HPO phenotype terms |
+| `lirical_data` | `path` | Directory | LIRICAL reference data directory |
+| `exomiser_data` | `path` | Directory | Exomiser hg38 variant database directory |
+| `exomiser_data_version` | `val` | String | Exomiser hg38 database version identifier |
 
 ## Outputs
 
 | Emit Name | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name),` | `-` | TODO: Describe output |
-| `-` | `path("${sample_name}_lirical.tsv"),` | `-` | TODO: Describe output |
-| `results` | `path("${sample_name}_lirical.html")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `results` | `tuple` | `[sample_name, ${sample_name}_lirical.tsv, ${sample_name}_lirical.html]` | Sample ID, ranked LIRICAL TSV table, and interactive HTML report |
 
 ## Usage Example
 
@@ -34,8 +28,6 @@ TODO: Add a brief description of what `lirical` does.
 include { lirical } from '../modules/lirical'
 
 workflow {
-    lirical (
-        // TODO: add input channels
-    )
+    lirical(lirical_input_ch, params.lirical_data, params.exomiser_data, params.exomiser_data_version)
 }
 ```

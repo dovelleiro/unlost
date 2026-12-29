@@ -1,28 +1,22 @@
 # trim_galore
 
-TODO: Add a brief description of what `trim_galore` does.
+Performs adapter and quality trimming (`--stringency 3`) on paired-end FASTQ reads using Trim Galore.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.qc_trimm:0.1`
+* **Resources:** `6 CPUs` (`--cores 2`) · `4 GB RAM`
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(name), val(lane),path(fastq1), path(fastq2)` | `channel` | `-` | TODO: Describe input |
+| `tuple(name, lane, fastq1, fastq2)` | `tuple` | `[val, val, *.fastq.gz, *.fastq.gz]` | Sample identifier, lane ID, and raw paired-end FASTQ files |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(name), val(lane), path("${name}_${lane}_val_1.fq.gz"),` | `-` | TODO: Describe output |
-| `-` | `path("${name}_${lane}_val_2.fq.gz")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `trimmed_reads` | `tuple` | `[name, lane, *_val_1.fq.gz, *_val_2.fq.gz]` | Sample/lane metadata and validated trimmed paired-end FASTQ files |
 
 ## Usage Example
 
@@ -30,8 +24,6 @@ TODO: Add a brief description of what `trim_galore` does.
 include { trim_galore } from '../modules/trim_galore'
 
 workflow {
-    trim_galore (
-        // TODO: add input channels
-    )
+    trim_galore(ch_raw_reads)
 }
 ```

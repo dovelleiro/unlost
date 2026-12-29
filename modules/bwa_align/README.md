@@ -1,28 +1,23 @@
 # bwa_align
 
-TODO: Add a brief description of what `bwa_align` does.
+Aligns trimmed paired-end reads per lane to GRCh38 (`Homo_sapiens_assembly38.fasta`) using `bwa mem` with lane-specific `@RG` headers and pipes output directly to `samtools sort`.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.exome:0.1`
+* **Resources:** `5 CPUs` · `15 GB RAM`
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(name), val(lane), path(r1), path(r2)` | `channel` | `-` | TODO: Describe input |
-| `path gatkbundle // Pass reference fasta + bwa index files (.amb, .ann, .bwt, .pac, .sa)` | `channel` | `-` | TODO: Describe input |
+| `tuple(name, lane, r1, r2)` | `tuple` | `[val, val, *.fq.gz, *.fq.gz]` | Sample name, lane ID (used for `@RG ID`), and trimmed FASTQs |
+| `gatkbundle` | `path` | Directory | Reference directory containing `Homo_sapiens_assembly38.fasta` and BWA index files |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(name), path("${name}_${lane}.bam")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `bam` | `tuple` | `[name, ${name}_${lane}.bam]` | Sample name and coordinate-sorted lane-level BAM file |
 
 ## Usage Example
 
@@ -30,8 +25,6 @@ TODO: Add a brief description of what `bwa_align` does.
 include { bwa_align } from '../modules/bwa_align'
 
 workflow {
-    bwa_align (
-        // TODO: add input channels
-    )
+    bwa_align(trim_galore_ch, gatk_bundle_ch)
 }
 ```

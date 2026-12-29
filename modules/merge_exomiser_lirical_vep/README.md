@@ -1,34 +1,23 @@
 # merge_exomiser_lirical_vep
 
-TODO: Add a brief description of what `merge_exomiser_lirical_vep` does.
+Integrates variant- and gene-level prioritization scores from **Exomiser (`phenixPrioritiser` and `hiPhivePrioritiser`)**, **LIRICAL**, and **VEP** annotations into a unified master TSV table via `merge_exomiser_lirical_vep.R`.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/rbase`
+* **Resources:** `4 CPUs` · `8 GB RAM`
+* **Publish Directory:** `params.merged_results` (`mode: 'copy'`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(sample_name),` | `channel` | `-` | TODO: Describe input |
-| `path(phenix_variants),` | `channel` | `-` | TODO: Describe input |
-| `path(hiphive_variants),` | `channel` | `-` | TODO: Describe input |
-| `path(phenix_genes),` | `channel` | `-` | TODO: Describe input |
-| `path(hiphive_genes),` | `channel` | `-` | TODO: Describe input |
-| `path(lirical_tsv),` | `channel` | `-` | TODO: Describe input |
-| `path(vep_txt)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, phenix_variants, hiphive_variants, phenix_genes, hiphive_genes, lirical_tsv, vep_txt)` | `tuple` | `[val, *.tsv, *.tsv, *.tsv, *.tsv, *.tsv, *.txt]` | Sample ID, Exomiser phenix/hiPhive variant & gene TSVs, LIRICAL TSV, and VEP tabular output |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name),` | `-` | TODO: Describe output |
-| `-` | `path("${sample_name}.master_annotated.tsv")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `master_tsv` | `tuple` | `[sample_name, ${sample_name}.master_annotated.tsv]` | Sample ID and merged master variant prioritization TSV |
 
 ## Usage Example
 
@@ -36,8 +25,6 @@ TODO: Add a brief description of what `merge_exomiser_lirical_vep` does.
 include { merge_exomiser_lirical_vep } from '../modules/merge_exomiser_lirical_vep'
 
 workflow {
-    merge_exomiser_lirical_vep (
-        // TODO: add input channels
-    )
+    merge_exomiser_lirical_vep(merge_input_ch)
 }
 ```

@@ -1,29 +1,24 @@
 # bqsr_ApplyBQSR
 
-TODO: Add a brief description of what `bqsr_ApplyBQSR` does.
+Applies the BQSR recalibration table to produce analysis-ready BAM files with binned quality scores (`--static-quantized-quals 10 20 30`) and MD5 checksums.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
+* **Resources:** `5 CPUs` · `10 GB RAM` (`-Xmx8g`)
+* **Publish Directory:** `params.outdir_bams` (`mode: 'copy'`)
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple   val(sample_name), path (table_bqsr),` | `channel` | `-` | TODO: Describe input |
-| `path (dedup_bam), path (dedup_bam_index), val(kit)` | `channel` | `-` | TODO: Describe input |
-| `path(gatkbundle)` | `channel` | `-` | TODO: Describe input |
+| `tuple(sample_name, table_bqsr, dedup_bam, dedup_bam_index, kit)` | `tuple` | `[val, file, *.bam, *.bai, val]` | Sample ID, BQSR table, deduplicated BAM/BAI, and target kit (`"WGS"` or interval file) |
+| `gatkbundle` | `path` | Directory | Reference directory containing `Homo_sapiens_assembly38.fasta` and WGS calling regions |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `tuple val(sample_name), path ("${sample_name}_bqsr.bam"), path ("${sample_name}_bqsr.bai")` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `bqsr_bam` | `tuple` | `[sample_name, ${sample_name}_bqsr.bam, ${sample_name}_bqsr.bai]` | Recalibrated BAM and BAI index |
 
 ## Usage Example
 
@@ -31,8 +26,6 @@ TODO: Add a brief description of what `bqsr_ApplyBQSR` does.
 include { bqsr_ApplyBQSR } from '../modules/bqsr_ApplyBQSR'
 
 workflow {
-    bqsr_ApplyBQSR (
-        // TODO: add input channels
-    )
+    bqsr_ApplyBQSR(apply_bqsr_input_ch, gatk_bundle_ch)
 }
 ```

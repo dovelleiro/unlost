@@ -1,28 +1,23 @@
 # fastqc
 
-TODO: Add a brief description of what `fastqc` does.
+Runs FastQC on paired-end FASTQ files (used for both raw and trimmed reads) to generate per-lane quality control reports.
 
-## Tool & Container
+## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.qc_trimm:0.1`
+* **Resources:** `2 CPUs` · `2 GB RAM`
 
 ## Inputs
 
 | Channel / Param | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `tuple val(name), val(lane),path(fastq1), path(fastq2)` | `channel` | `-` | TODO: Describe input |
-| `val(suffix)` | `channel` | `-` | TODO: Describe input |
+| `tuple(name, lane, fastq1, fastq2)` | `tuple` | `[val, val, *.fastq.gz, *.fastq.gz]` | Sample identifier, lane ID, and paired-end FASTQ files |
+| `suffix` | `val` | `"raw"` / `"trimmed"` | Label appended to output directory names to distinguish QC stages |
 
 ## Outputs
 
-| Emit Name | Type | Pattern / Format | Description |
+| Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
-| `-` | `path "fastqc_${name}_${lane}_${suffix}_logs"` | `-` | TODO: Describe output |
-
-## Parameters (`ext.args` / `params`)
-
-| Parameter | Default | Description |
-| :--- | :--- | :--- |
-| `ext.args` | `""` | Additional command-line arguments |
+| `logs` | `path` | `fastqc_${name}_${lane}_${suffix}_logs` | Directory containing FastQC HTML and ZIP reports |
 
 ## Usage Example
 
@@ -30,8 +25,6 @@ TODO: Add a brief description of what `fastqc` does.
 include { fastqc } from '../modules/fastqc'
 
 workflow {
-    fastqc (
-        // TODO: add input channels
-    )
+    fastqc(ch_reads, "raw")
 }
 ```
