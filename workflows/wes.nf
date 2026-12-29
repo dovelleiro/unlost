@@ -28,10 +28,6 @@ include { merge_exomiser_lirical_vep } from '../modules/merge_exomiser_lirical_v
 include { exomiser_lirical_vep_Excel } from '../modules/exomiser_lirical_vep_Excel.nf'
 
 
-
-
-
-
 workflow wes {
     ////////////////////        Samples file info       ////////////////////////////
 
