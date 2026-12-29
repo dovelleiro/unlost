@@ -1,41 +1,41 @@
 #!/usr/bin/env nextflow
+
 nextflow.enable.dsl = 2
 
+include { wes        } from './workflows/wes.nf'
+include { rnaseq     } from './workflows/rnaseq.nf'
+include { wes_rnaseq } from './workflows/wes_rnaseq.nf'
 
 
-process VARIANT_PRIORITIZATION {
-    tag "$sample_id"
-    label 'process_medium'
-    container "${params.sif_dir}/unlostdx_core.sif"
-    publishDir "${params.outdir}/${sample_id}", mode: 'copy'
+// Params inside main.nf (runs after CLI flags are parsed)
+params.outdir_qc             = "${params.outdir}/01.QC"
+params.outdir_bams           = "${params.outdir}/02.bams"
+params.outdir_gvcfs          = "${params.outdir}/03.gvcfs"
+params.outdir_vcfs           = "${params.outdir}/04.vcfs"
+params.outdir_cnvs           = "${params.outdir}/05.cnvs"
+params.outdir_prioritization = "${params.outdir}/06.prioritization"
+params.merged_results        = "${params.outdir}/07.merged_results"
+params.tempdir               = "${params.outdir}/temp"
 
-    input:
-    tuple val(sample_id), path(reads), val(hpo)
 
-    output:
-    tuple val(sample_id), path("${sample_id}.prioritized.tsv"), emit: results
-
-    script:
-    """
-    echo -e "SAMPLE\\tHPO_TERMS\\tSTATUS" > ${sample_id}.prioritized.tsv
-    echo -e "${sample_id}\\t${hpo}\\tREADY_FOR_CLINICAL_REVIEW" >> ${sample_id}.prioritized.tsv
-    """
-}
-
+// Default unnamed workflow (used when running without -entry)
 workflow {
-    if (!params.input) {
-        error "Please provide an input samplesheet with --input"
+    if (!params.workflow) {
+        error "Please specify a workflow with --workflow [wes | rnaseq | wes_rnaseq] or -entry [wes | rnaseq | wes_rnaseq]"
     }
 
-    ch_input = channel
-        .fromPath(params.input)
-        .splitCsv(header: true)
-        .map { row ->
-            def meta = row.sample
-            def reads = [ file(row.fastq_1), file(row.fastq_2) ]
-            def hpo = row.phenotype_hpo ?: 'NONE'
-            return tuple(meta, reads, hpo)
-        }
+    def selected_wf = params.workflow.toLowerCase()
 
-    VARIANT_PRIORITIZATION(ch_input)
+    if (selected_wf == 'wes') {
+        wes()
+    } else if (selected_wf == 'rnaseq') {
+        rnaseq()
+    } else if (selected_wf == 'wes_rnaseq') {
+        wes_rnaseq()
+    } else {
+        error "Unknown workflow '${params.workflow}'. Valid options: wes, rnaseq, wes_rnaseq"
+    }
 }
+
+// nextflow run main.nf -profile workstation --workflow wes --samples samplesheet.tsv
+// nextflow run main.nf -profile workstation -entry wes --samples samplesheet.tsv
