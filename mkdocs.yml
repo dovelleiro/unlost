@@ -67,6 +67,7 @@ nav:
           - LIRICAL: modules/lirical.md
           - Merge Exomiser, LIRICAL & VEP: modules/merge_exomiser_lirical_vep.md
           - Generate Excel Report: modules/exomiser_lirical_vep_Excel.md
+
 markdown_extensions:
   - pymdownx.snippets:
       base_path: ["."]
@@ -75,11 +76,8 @@ markdown_extensions:
       custom_fences:
         - name: mermaid
           class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
   - tables
-
-
       
       
