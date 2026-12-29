@@ -61,3 +61,15 @@ nav:
       - split_intervals: modules/split_intervals.md
       - trim_galore: modules/trim_galore.md
       - vcf_to_text: modules/vcf_to_text.md
+      
+markdown_extensions:
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+
+      
+      
