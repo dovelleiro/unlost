@@ -1,0 +1,1 @@
+--8<-- "modules/bcftools_norm/README.md"

@@ -1,0 +1,1 @@
+--8<-- "modules/exomiser_lirical_vep_Excel/README.md"

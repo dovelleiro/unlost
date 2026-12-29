@@ -34,4 +34,30 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
-
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Usage: usage.md
+  - Modules:
+      - MULTIQC: modules/MULTIQC.md
+      - annotate_vcf: modules/annotate_vcf.md
+      - bcftools_norm: modules/bcftools_norm.md
+      - bqsr_ApplyBQSR: modules/bqsr_ApplyBQSR.md
+      - bqsr_BaseRecalibrator: modules/bqsr_BaseRecalibrator.md
+      - bwa_align: modules/bwa_align.md
+      - cnv_bam_to_txt: modules/cnv_bam_to_txt.md
+      - exomiser: modules/exomiser.md
+      - exomiser_lirical_vep_Excel: modules/exomiser_lirical_vep_Excel.md
+      - exomiser_params: modules/exomiser_params.md
+      - fastqc: modules/fastqc.md
+      - gatk_filtervcf: modules/gatk_filtervcf.md
+      - genotypegvcfs: modules/genotypegvcfs.md
+      - haplotypecaller_scatter: modules/haplotypecaller_scatter.md
+      - lirical: modules/lirical.md
+      - mark_duplicates: modules/mark_duplicates.md
+      - merge_bams: modules/merge_bams.md
+      - merge_exomiser_lirical_vep: modules/merge_exomiser_lirical_vep.md
+      - merge_gvcfs: modules/merge_gvcfs.md
+      - split_intervals: modules/split_intervals.md
+      - trim_galore: modules/trim_galore.md
+      - vcf_to_text: modules/vcf_to_text.md

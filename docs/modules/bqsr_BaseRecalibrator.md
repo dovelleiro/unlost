@@ -1,0 +1,1 @@
+--8<-- "modules/bqsr_BaseRecalibrator/README.md"

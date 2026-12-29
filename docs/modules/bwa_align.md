@@ -1,0 +1,1 @@
+--8<-- "modules/bwa_align/README.md"

@@ -1,0 +1,1 @@
+--8<-- "modules/split_intervals/README.md"

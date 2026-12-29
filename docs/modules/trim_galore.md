@@ -1,0 +1,1 @@
+--8<-- "modules/trim_galore/README.md"

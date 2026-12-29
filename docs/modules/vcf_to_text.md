@@ -1,0 +1,1 @@
+--8<-- "modules/vcf_to_text/README.md"

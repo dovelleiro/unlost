@@ -1,0 +1,1 @@
+--8<-- "modules/gatk_filtervcf/README.md"

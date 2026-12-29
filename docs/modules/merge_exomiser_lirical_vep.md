@@ -1,0 +1,1 @@
+--8<-- "modules/merge_exomiser_lirical_vep/README.md"

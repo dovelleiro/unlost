@@ -1,0 +1,1 @@
+--8<-- "modules/lirical/README.md"

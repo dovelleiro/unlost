@@ -1,0 +1,1 @@
+--8<-- "modules/haplotypecaller_scatter/README.md"

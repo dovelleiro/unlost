@@ -1,0 +1,1 @@
+--8<-- "modules/merge_bams/README.md"

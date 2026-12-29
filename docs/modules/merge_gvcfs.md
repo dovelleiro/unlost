@@ -1,0 +1,1 @@
+--8<-- "modules/merge_gvcfs/README.md"

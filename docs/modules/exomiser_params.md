@@ -1,0 +1,1 @@
+--8<-- "modules/exomiser_params/README.md"

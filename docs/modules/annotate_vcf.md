@@ -1,0 +1,1 @@
+--8<-- "modules/annotate_vcf/README.md"
