@@ -67,7 +67,7 @@ nav:
           - LIRICAL: modules/lirical.md
           - Merge Exomiser, LIRICAL & VEP: modules/merge_exomiser_lirical_vep.md
           - Generate Excel Report: modules/exomiser_lirical_vep_Excel.md
-    - DAG: dag.md
+  - DAG: dag.md
 
 markdown_extensions:
   - pymdownx.snippets:
