@@ -39,7 +39,6 @@ nav:
   - Installation: installation.md
   - Usage: usage.md
   - Modules:
-      - Modules:
       - Overview: modules/index.md
       - Quality Control & Trimming:
           - FastQC: modules/fastqc.md
