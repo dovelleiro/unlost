@@ -7,16 +7,6 @@ include { rnaseq     } from './workflows/rnaseq.nf'
 include { wes_rnaseq } from './workflows/wes_rnaseq.nf'
 
 
-// Params inside main.nf (runs after CLI flags are parsed)
-params.outdir_qc             = "${params.outdir}/01.QC"
-params.outdir_bams           = "${params.outdir}/02.bams"
-params.outdir_gvcfs          = "${params.outdir}/03.gvcfs"
-params.outdir_vcfs           = "${params.outdir}/04.vcfs"
-params.outdir_cnvs           = "${params.outdir}/05.cnvs"
-params.outdir_prioritization = "${params.outdir}/06.prioritization"
-params.merged_results        = "${params.outdir}/07.merged_results"
-params.tempdir               = "${params.outdir}/temp"
-
 
 // Default unnamed workflow (used when running without -entry)
 workflow {
@@ -37,5 +27,5 @@ workflow {
     }
 }
 
-// nextflow run main.nf -profile workstation --workflow wes --samples samplesheet.tsv
-// nextflow run main.nf -profile workstation -entry wes --samples samplesheet.tsv
+// nextflow run dovelleiro/unlost -profile mipc --workflow wes --samples samples.txt
+// nextflow run dovelleiro/unlost -profile franklin --workflow wes --samples samples.txt
