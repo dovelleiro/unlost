@@ -1,6 +1,6 @@
 process bqsr_BaseRecalibrator {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir params.output_bams, mode: 'copy'
+    publishDir params.outdir_bams, mode: 'copy'
     cpus 5
     memory 10.GB
     tag "BQSR on ${sample_name}"

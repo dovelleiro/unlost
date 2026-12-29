@@ -1,6 +1,6 @@
 process cnv_bam_to_txt{
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir params.output_cnvs, mode: 'copy'
+    publishDir params.outdir_cnvs, mode: 'copy'
     cpus 5
     memory 20.GB
     tag "CNV bam to tsv on ${sample_name}"

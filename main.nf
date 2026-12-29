@@ -27,5 +27,5 @@ workflow {
     }
 }
 
-// nextflow run dovelleiro/unlost -profile mipc --workflow wes --samples samples.txt
-// nextflow run dovelleiro/unlost -profile franklin --workflow wes --samples samples.txt
+// nextflow run dovelleiro/unlost -profile mipc -latest --workflow wes --samples samples.txt
+// nextflow run dovelleiro/unlost -profile franklin -latest --workflow wes --samples samples.txt

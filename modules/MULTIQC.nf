@@ -1,6 +1,6 @@
 process MULTIQC {
     container 'docker://dovelleiro/cbra.qc_trimm:0.1'
-    publishDir params.output_qc, mode: 'copy'
+    publishDir params.outdir_qc, mode: 'copy'
     cpus 1
     memory 2.GB
     tag "MultiQC ${suffix} fastqs"

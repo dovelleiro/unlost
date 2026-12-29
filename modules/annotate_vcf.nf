@@ -1,6 +1,6 @@
 process annotate_vcf{
     container 'docker://ensemblorg/ensembl-vep:release_116.2'
-    publishDir params.output_vcfs, mode: 'copy'
+    publishDir params.outdir_vcfs, mode: 'copy'
     cpus 6
     memory 20.GB
     tag "Annotation on ${sample_name}"

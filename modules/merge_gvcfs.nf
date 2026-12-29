@@ -1,6 +1,6 @@
 process merge_gvcfs {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir params.output_gvcfs, mode: 'copy'
+    publishDir params.outdir_gvcfs, mode: 'copy'
     tag "Merge gVCFs on ${sample_name}"
     cpus 2
     memory 5.GB

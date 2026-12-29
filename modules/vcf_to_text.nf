@@ -1,6 +1,6 @@
 process vcf_to_text{
     container 'docker://dovelleiro/cbra.bcftools:1.23'
-    publishDir params.output_vcfs, mode: 'copy'
+    publishDir params.outdir_vcfs, mode: 'copy'
     cpus 5
     memory 5.GB
     tag "VCF to TXT on ${sample_name}"
