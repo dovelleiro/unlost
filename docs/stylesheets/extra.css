@@ -45,3 +45,10 @@
   margin-top: 1.1rem;
   margin-bottom: 0.4rem;
 }
+
+/*
+Hides the title on top of the page
+*/
+.md-content .md-typeset h1 {
+  display: none; 
+}

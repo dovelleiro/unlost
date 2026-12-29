@@ -1,17 +1,7 @@
 #!/usr/bin/env nextflow
 nextflow.enable.dsl = 2
 
-log.info """\
-    ==============================================
-     U N L O S T D X   G E N O M I C   W O R K F L O W
-    ==============================================
-     Input samplesheet : ${params.input}
-     Reference genome  : ${params.genome}
-     Container dir     : ${params.sif_dir}
-     Output directory  : ${params.outdir}
-    ==============================================
-    """
-    .stripIndent()
+
 
 process VARIANT_PRIORITIZATION {
     tag "$sample_id"
@@ -37,7 +27,7 @@ workflow {
         error "Please provide an input samplesheet with --input"
     }
 
-    ch_input = Channel
+    ch_input = channel
         .fromPath(params.input)
         .splitCsv(header: true)
         .map { row ->
