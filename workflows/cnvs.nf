@@ -1,6 +1,6 @@
 #!/usr/bin/env nextflow
 
-// nextflow run dovelleiro/unlost -profile mipc -r dev --workflow cnvs --samples cnvs_samples.txt -resume
+// nextflow run dovelleiro/unlost -profile mipc -r dev -latest --workflow cnvs --samples cnvs_samples.txt -resume
 nextflow.enable.dsl = 2
 
 params.cnv_bed=""
@@ -43,7 +43,7 @@ process cnv_raw_counts {
 
 }
 
-workflow {
+workflow cnvs {
     
     // 1. Parse TSV once
     ch_rows = channel.fromPath(params.samples)
