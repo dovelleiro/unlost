@@ -14,7 +14,6 @@ UnlostDx organizes its Nextflow processes into four modular stages—from raw FA
 | **Alignment** | [`mark_duplicates`](mark_duplicates.md) | Marks PCR/optical duplicates using capture kit memory settings |
 | **Alignment** | [`bqsr_BaseRecalibrator`](bqsr_BaseRecalibrator.md) | Computes base quality recalibration tables |
 | **Alignment** | [`bqsr_ApplyBQSR`](bqsr_ApplyBQSR.md) | Applies BQSR recalibration to produce analysis-ready BAMs |
-| **Alignment** | [`cnv_bam_to_txt`](cnv_bam_to_txt.md) | Extracts coverage/depth data from recalibrated BAMs for CNV calling |
 | **Calling** | [`split_intervals`](split_intervals.md) | Splits target intervals for parallel scatter-gather variant calling |
 | **Calling** | [`haplotypecaller_scatter`](haplotypecaller_scatter.md) | Runs GATK HaplotypeCaller across scattered genomic intervals |
 | **Calling** | [`merge_gvcfs`](merge_gvcfs.md) | Combines scattered interval GVCFs per sample |
