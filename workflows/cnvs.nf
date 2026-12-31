@@ -123,22 +123,25 @@ process determine_contig_ploidy {
         path("ploidy-calls"), emit: calls
 
     script:
-    def input_tsvs = tsv_files.sort { it.name }.collect { "-I ${it}" }.join(' ')
     """
-    export PYTENSOR_FLAGS="base_compiledir=\$PWD/.pytensor"
-    export OMP_NUM_THREADS=${task.cpus}
-    export OPENBLAS_NUM_THREADS=${task.cpus}
-    export MKL_NUM_THREADS=${task.cpus}
-    export NUMEXPR_NUM_THREADS=${task.cpus}
-    
-    gatk DetermineGermlineContigPloidy \
-        -L ${filtered_intervals} \
-        --interval-merging-rule OVERLAPPING_ONLY \
-        ${input_tsvs} \
-        --contig-ploidy-priors ${ploidy_priors} \
-        --output . \
+    # Prevent false XXX (chrX=3) or XYY (chrY=2) ploidy assignments in WES
+    awk -F'\\t' 'BEGIN{OFS="\\t"}
+        NR==1 {
+            for(i=1;i<=NF;i++) c[\$i]=i;
+            print; next
+        }
+        \$1=="chrX" && ("PLOIDY_3" in c) { \$(c["PLOIDY_3"])="0.0001" }
+        \$1=="chrY" && ("PLOIDY_2" in c) { \$(c["PLOIDY_2"])="0.0001" }
+        { print }
+    ' ${ploidy_priors} > adjusted_ploidy_priors.tsv
+
+    gatk --java-options "-Xmx${task.memory.toGiga()}g" DetermineGermlineContigPloidy \\
+        --input ${read_counts.join(' --input ')} \\
+        --contig-ploidy-priors adjusted_ploidy_priors.tsv \\
+        --output . \\
         --output-prefix ploidy
     """
+
 }
 
 process germline_cnv_caller {
@@ -285,7 +288,7 @@ process joint_cnv_segmentation {
     
     
 process filter_nonref_cnvs {
-    container 'docker://dovelleiro/cbra.bcftools:1.23'
+    container 'quay.io/biocontainers/bcftools:1.21--h8b25389_0'
     publishDir "${params.outdir_vcfs}/cnvs/filtered_vcfs", mode: 'copy'
     cpus 2
     memory 4.GB
@@ -305,11 +308,12 @@ process filter_nonref_cnvs {
             (FORMAT/CN >= 3 && FORMAT/QS >= 50  && FORMAT/QA >= 12) ||
             (FORMAT/CN == 1 && FORMAT/QS >= 100 && FORMAT/QA >= 15) ||
             (FORMAT/CN == 0 && FORMAT/QS >= 400 && FORMAT/QA >= 20) ||
-            (FORMAT/CN <= 1 && FORMAT/NP <= 2 && FORMAT/QS >= 50 && FORMAT/QA >= 25)
+            (FORMAT/CN <= 1 && FORMAT/NP <= 2 && FORMAT/QS >= 60 && FORMAT/QA >= 30)
         )
     ' ${seg_vcf} -Oz -o ${sample_name}.cnvs.nonref.vcf.gz
     """
 }
+
 
 
 
@@ -399,63 +403,78 @@ process merge_cohort_af {
 
     script:
     """
-    # 1. Handle empty AnnotSV tables gracefully
-    if [ \$(wc -l < ${annotsv_tsv}) -le 2 ] && grep -q "^NONE" ${annotsv_tsv}; then
-        awk 'BEGIN{OFS="\\t"} NR==1{print \$0, "Cohort_AC", "Cohort_AN", "Cohort_AF"} NR>1{print \$0, "0", "0", "0.0000"}' ${annotsv_tsv} > ${sample_name}.annotsv.cohort_af.tsv
-        exit 0
-    fi
-
-    # 2. Build cohort BED of all non-reference CNVs across all samples in the batch
-    total_samples=\$(ls -1 ${all_nonref_vcfs} | wc -l)
+    # Extract normalized BED-like cohort intervals: chrom(no chr), start, end, svtype, sample
+    rm -f cohort_calls.tsv
+    total_samples=0
+    for vcf in *.cnvs.nonref.vcf.gz; do
+        total_samples=\$((total_samples + 1))
+        sname=\$(basename "\$vcf" .cnvs.nonref.vcf.gz)
+        zcat "\$vcf" | awk -F'\\t' -v s="\$sname" '
+            !/^#/ {
+                chr = \$1; sub(/^chr/, "", chr);
+                start = \$2 + 0;
+                end = start;
+                if (match(\$8, /END=[0-9]+/)) {
+                    end = substr(\$8, RSTART+4, RLENGTH-4) + 0;
+                }
+                svtype = (\$5 ~ /DEL/) ? "DEL" : ((\$5 ~ /DUP/) ? "DUP" : \$5);
+                print chr "\\t" start "\\t" end "\\t" svtype "\\t" s;
+            }
+        ' >> cohort_calls.tsv
+    done
+    touch cohort_calls.tsv
     cohort_an=\$((total_samples * 2))
 
-    > all_cohort_cnvs.bed
-    for vcf in ${all_nonref_vcfs}; do
-        sname=\$(basename "\$vcf" .cnvs.nonref.vcf.gz)
-        bcftools query -f "%CHROM\\t%POS0\\t%INFO/END\\t%ALT\\t\${sname}\\n" "\$vcf" | \
-            sed -e 's/<DEL>/DEL/g' -e 's/<DUP>/DUP/g' >> all_cohort_cnvs.bed
-    done
-
-    # 3. Extract BED from AnnotSV TSV (chr, start, end, row_idx, svtype)
-    awk -F'\\t' 'BEGIN{OFS="\\t"} NR>1 {
-        svtype = \$6;
-        if (svtype ~ /DEL|LOSS/) svtype = "DEL";
-        else if (svtype ~ /DUP|GAIN/) svtype = "DUP";
-        print \$2, (\$3 > 0 ? \$3 - 1 : 0), \$4, NR, svtype
-    }' ${annotsv_tsv} > query_cnvs.bed
-
-    # 4. Count unique samples in the cohort sharing >= 50% reciprocal overlap and same CNV type
-    bedtools intersect -a query_cnvs.bed -b all_cohort_cnvs.bed -f 0.5 -r -wao | \
-    awk -F'\\t' -v an="\$cohort_an" 'BEGIN{OFS="\\t"}
-    {
-        row_idx = \$4;
-        q_type  = \$5;
-        c_type  = \$9;
-        c_samp  = \$10;
-
-        if (!(row_idx in seen_row)) {
-            seen_row[row_idx] = 1;
-            count[row_idx] = 0;
-        }
-        if (q_type == c_type && c_samp != "." && !seen_pair[row_idx SUBSEP c_samp]++) {
-            count[row_idx]++;
-        }
+    awk -F'\\t' -v an="\$cohort_an" 'BEGIN { OFS="\\t" }
+    NR == FNR {
+        n++;
+        c_chr[n]  = \$1;
+        c_s[n]    = \$2 + 0;
+        c_e[n]    = \$3 + 0;
+        c_type[n] = \$4;
+        c_samp[n] = \$5;
+        next;
     }
-    END {
-        for (r in seen_row) {
-            ac = count[r];
-            printf "%s\\t%d\\t%d\\t%.4f\\n", r, ac, an, (an > 0 ? ac / an : 0)
+    FNR == 1 {
+        print \$0, "Cohort_AC", "Cohort_AN", "Cohort_AF";
+        next;
+    }
+    {
+        if (\$1 == "NONE" || NF < 6) {
+            printf "%s\\t0\\t%d\\t0.0000\\n", \$0, an;
+            next;
         }
-    }' | sort -k1,1n > row_af_map.tsv
+        q_chr = \$2; sub(/^chr/, "", q_chr);
+        q_s   = \$3 + 0;
+        q_e   = \$4 + 0;
+        raw_t = \$6;
+        q_t   = (raw_t ~ /DEL|LOSS/) ? "DEL" : ((raw_t ~ /DUP|GAIN/) ? "DUP" : raw_t);
+        len1  = (q_e - q_s > 0) ? (q_e - q_s) : 1;
 
-    # 5. Append Cohort_AC, Cohort_AN, and Cohort_AF to AnnotSV TSV
-    awk -F'\\t' 'BEGIN{OFS="\\t"}
-    NR==FNR { ac[\$1]=\$2; an[\$1]=\$3; af[\$1]=\$4; next }
-    FNR==1  { print \$0, "Cohort_AC", "Cohort_AN", "Cohort_AF"; next }
-    { print \$0, (FNR in ac ? ac[FNR] : 0), (FNR in an ? an[FNR] : 0), (FNR in af ? af[FNR] : "0.0000") }
-    ' row_af_map.tsv ${annotsv_tsv} > ${sample_name}.annotsv.cohort_af.tsv
+        delete seen;
+        ac = 0;
+        for (i = 1; i <= n; i++) {
+            if (c_chr[i] == q_chr && c_type[i] == q_t) {
+                ov_s = (q_s > c_s[i]) ? q_s : c_s[i];
+                ov_e = (q_e < c_e[i]) ? q_e : c_e[i];
+                ov   = ov_e - ov_s;
+                if (ov > 0) {
+                    len2 = (c_e[i] - c_s[i] > 0) ? (c_e[i] - c_s[i]) : 1;
+                    if ((ov / len1) >= 0.5 && (ov / len2) >= 0.5) {
+                        if (!(c_samp[i] in seen)) {
+                            seen[c_samp[i]] = 1;
+                            ac++;
+                        }
+                    }
+                }
+            }
+        }
+        af = (an > 0) ? (ac / an) : 0;
+        printf "%s\\t%d\\t%d\\t%.4f\\n", \$0, ac, an, af;
+    }' cohort_calls.tsv ${annotsv_tsv} > ${sample_name}.annotsv.cohort_af.tsv
     """
 }
+
 
 
 process summarize_cohort_candidates {
@@ -484,7 +503,6 @@ process summarize_cohort_candidates {
         qual  = \$(col["QUAL"]) + 0;
         acmg  = \$(col["ACMG_class"]);
         gsub(/^full=/, "", acmg);
-        score = \$(col["AnnotSV_ranking_score"]) + 0;
 
         if (mode == "full" && ac <= 2 && qual >= 50 && (acmg == "3" || acmg == "4" || acmg == "5")) {
             locus = "chr" \$(col["SV_chrom"]) ":" \$(col["SV_start"]) "-" \$(col["SV_end"]);
@@ -512,6 +530,7 @@ process summarize_cohort_candidates {
     cat body.tsv >> cohort_candidate_cnvs.summary.tsv
     """
 }
+
 
 
 
@@ -672,7 +691,6 @@ workflow cnvs {
     // 15. Generate cohort-wide prioritized candidate CNV summary table
     ch_all_cohort_tsvs = ch_final_tsv.map { sample_name, tsv -> tsv }.collect()
     summarize_cohort_candidates(ch_all_cohort_tsvs)
-
 
 
 
