@@ -51,6 +51,7 @@ process bcftools_norm {
 }
 ```
 
+
 ## Usage Example
 
 ```nextflow
