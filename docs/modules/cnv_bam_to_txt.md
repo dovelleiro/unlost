@@ -1,1 +1,1 @@
---8<-- "modules/bwa_align/README.md"
+--8<-- "modules/cnv_bam_to_txt/README.md"
