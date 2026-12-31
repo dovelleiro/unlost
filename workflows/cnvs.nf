@@ -254,8 +254,38 @@ process joint_cnv_segmentation {
 // Pre-filter Normal Diploid Segments (CN == 2)
 // PostprocessGermlineCNVCalls outputs every reference segment in the genome (ALT="." or GT="0"). 
 // Strip those out per sample so AnnotSV runs in seconds instead of minutes and only scores actual deletions/duplications.
+//      # Filter non-reference CNV segments using GATK-gCNV recommended WES quality thresholds:
+//    # 1. GATK PostprocessGermlineCNVCalls default QS cutoffs by copy number state:
+//    #    - Duplications (CN >= 3):           QS >= 50  (--duplication-qs-threshold 50)
+//    #    - Heterozygous deletions (CN == 1): QS >= 100 (--het-deletion-qs-threshold 100)
+//    #    - Homozygous deletions (CN == 0):   QS >= 400 (--hom-deletion-qs-threshold 400)
+//    #    Docs: https://broadinstitute.org
+//    #
+//    # 2. Clinical WES sensitivity adjustment for 1-2 exon calls (NP = 1 or 2) per Babadi et al. (Nat Genet 2023):
+//    #    - Single/two-exon deletions in neuromuscular genes (e.g. DMD, SMN1) often score between QS 50-100;
+//    #      requiring QS >= 50 for CN <= 1 when NP <= 2 preserves diagnostic sensitivity while suppressing noise.
+//    #    Ref: https://nih.gov
+
+
+// UPDATED filter_nonref_cnvs
+//==============================
+// The updated filter_nonref_cnvs keeps your existing copy-number sensitivity rules while adding per-exon quality (FORMAT/QA) 
+//    and breakpoint sharpness (FORMAT/QSS, FORMAT/QSE) checks to block flat-coverage false positives.
+// Specifically, for a CNV segment to pass, it must meet three layers of criteria:
+//  • Non-reference genotype: Excludes normal diploid (0, 0/0, 0|0) and missing (., ./.) calls.
+//  • Sharp segment boundaries (QSS >= 5 and QSE >= 5): Requires an abrupt copy-number jump at both the start (QSS) and 
+//      end (QSE) of the CNV, filtering out gradual exome GC-bias waves.
+//  • Copy-number-specific total (QS) + per-exon (QA) confidence:
+//	  • Duplications (CN >= 3): Requires total segment quality QS >= 50 and average per-exon quality QA >= 12.
+//	  • Heterozygous deletions (CN == 1): Requires QS >= 100 and QA >= 15 (so a 100-exon region with tiny QA = 2 
+//        noise can no longer pass just by adding up QS).
+//	  • Homozygous deletions (CN == 0): Requires QS >= 400 and QA >= 20.
+//	  • Small 1–2 exon deletions (CN <= 1 and NP <= 2): Preserves sensitivity for single/two-exon neuromuscular 
+//         deletions (like DMD or SMN1) with QS >= 50 and QA >= 25.
+    
+    
 process filter_nonref_cnvs {
-    container 'quay.io/biocontainers/bcftools:1.21--h8b25389_0'
+    container 'docker://dovelleiro/cbra.bcftools:1.23'
     publishDir "${params.outdir_vcfs}/cnvs/filtered_vcfs", mode: 'copy'
     cpus 2
     memory 4.GB
@@ -269,28 +299,18 @@ process filter_nonref_cnvs {
 
     script:
     """
-    # Filter non-reference CNV segments using GATK-gCNV recommended WES quality thresholds:
-    # 1. GATK PostprocessGermlineCNVCalls default QS cutoffs by copy number state:
-    #    - Duplications (CN >= 3):           QS >= 50  (--duplication-qs-threshold 50)
-    #    - Heterozygous deletions (CN == 1): QS >= 100 (--het-deletion-qs-threshold 100)
-    #    - Homozygous deletions (CN == 0):   QS >= 400 (--hom-deletion-qs-threshold 400)
-    #    Docs: https://broadinstitute.org
-    #
-    # 2. Clinical WES sensitivity adjustment for 1-2 exon calls (NP = 1 or 2) per Babadi et al. (Nat Genet 2023):
-    #    - Single/two-exon deletions in neuromuscular genes (e.g. DMD, SMN1) often score between QS 50-100;
-    #      requiring QS >= 50 for CN <= 1 when NP <= 2 preserves diagnostic sensitivity while suppressing noise.
-    #    Ref: https://nih.gov
-
     bcftools view -i '
-        GT!="0" && GT!="." && (
-            (FORMAT/CN >= 3 && FORMAT/QS >= 50) ||
-            (FORMAT/CN == 1 && FORMAT/QS >= 100) ||
-            (FORMAT/CN == 0 && FORMAT/QS >= 400) ||
-            (FORMAT/CN <= 1 && FORMAT/NP <= 2 && FORMAT/QS >= 50)
+        GT!="0" && GT!="0/0" && GT!="0|0" && GT!="." && GT!="./." &&
+        FORMAT/QSS >= 5 && FORMAT/QSE >= 5 && (
+            (FORMAT/CN >= 3 && FORMAT/QS >= 50  && FORMAT/QA >= 12) ||
+            (FORMAT/CN == 1 && FORMAT/QS >= 100 && FORMAT/QA >= 15) ||
+            (FORMAT/CN == 0 && FORMAT/QS >= 400 && FORMAT/QA >= 20) ||
+            (FORMAT/CN <= 1 && FORMAT/NP <= 2 && FORMAT/QS >= 50 && FORMAT/QA >= 25)
         )
     ' ${seg_vcf} -Oz -o ${sample_name}.cnvs.nonref.vcf.gz
     """
 }
+
 
 
 // Run AnnotSV with Native HPO Prioritization
