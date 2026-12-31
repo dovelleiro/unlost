@@ -439,7 +439,7 @@ process merge_cohort_af {
 
 
 process summarize_cohort_candidates {
-    container 'quay.io/biocontainers/annotsv:3.4.2--py311hdfd78af_0'
+    container 'docker://dovelleiro/cbra.bcftools:1.23'
     publishDir "${params.outdir_vcfs}/cnvs", mode: 'copy'
     cpus 1
     memory 2.GB
