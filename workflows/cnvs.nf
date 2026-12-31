@@ -453,75 +453,46 @@ process summarize_cohort_candidates {
 
     script:
     """
-    python3 - << 'EOF'
-import csv, glob
+    awk -F'\\t' 'BEGIN { OFS="\\t" }
+    FNR == 1 {
+        for (i = 1; i <= NF; i++) col[\$i] = i;
+        next;
+    }
+    {
+        mode  = \$(col["Annotation_mode"]);
+        ac    = \$(col["Cohort_AC"]) + 0;
+        qual  = \$(col["QUAL"]) + 0;
+        acmg  = \$(col["ACMG_class"]);
+        gsub(/^full=/, "", acmg);
+        score = \$(col["AnnotSV_ranking_score"]) + 0;
 
-input_files = sorted(glob.glob("*.annotsv.cohort_af.tsv"))
-out_file = "cohort_candidate_cnvs.summary.tsv"
+        if (mode == "full" && ac <= 2 && qual >= 50 && (acmg == "3" || acmg == "4" || acmg == "5")) {
+            locus = "chr" \$(col["SV_chrom"]) ":" \$(col["SV_start"]) "-" \$(col["SV_end"]);
+            printf "%s\\t%s\\t%s\\t%s\\t%s\\t%.2f\\t%s\\t%s\\t%d\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n",
+                \$(col["Samples_ID"]),
+                locus,
+                \$(col["SV_type"]),
+                \$(col["SV_length"]),
+                \$(col["CytoBand"]),
+                qual,
+                acmg,
+                \$(col["AnnotSV_ranking_score"]),
+                ac,
+                \$(col["Cohort_AN"]),
+                \$(col["Cohort_AF"]),
+                \$(col["Gene_count"]),
+                \$(col["Gene_name"]),
+                \$(col["OMIM_ID"]),
+                \$(col["OMIM_phenotype"]),
+                \$(col["GenCC_disease"]);
+        }
+    }' *.annotsv.cohort_af.tsv | sort -t\$'\\t' -k7,7nr -k8,8gr -k9,9n -k6,6gr > body.tsv
 
-summary_cols = [
-    "Sample_ID", "Locus", "SV_type", "SV_length", "CytoBand",
-    "QUAL", "ACMG_class", "AnnotSV_ranking_score",
-    "Cohort_AC", "Cohort_AN", "Cohort_AF",
-    "Gene_count", "Gene_name", "OMIM_ID", "OMIM_phenotype", "GenCC_disease"
-]
-
-candidates = []
-for path in input_files:
-    with open(path, "r") as fin:
-        reader = csv.DictReader(fin, delimiter="\\t")
-        for r in reader:
-            if r.get("Annotation_mode") != "full":
-                continue
-            try:
-                ac = int(r.get("Cohort_AC", 99))
-            except ValueError:
-                ac = 99
-            try:
-                qual = float(r.get("QUAL", 0) or 0)
-            except ValueError:
-                qual = 0.0
-            try:
-                score = float(r.get("AnnotSV_ranking_score", -99) or -99)
-            except ValueError:
-                score = -99.0
-
-            acmg = str(r.get("ACMG_class", "")).replace("full=", "").strip()
-
-            # Keep rare (Cohort_AC <= 2), high-confidence (QUAL >= 50), ACMG Class 3-5 CNVs
-            if ac <= 2 and qual >= 50 and acmg in {"3", "4", "5"}:
-                candidates.append({
-                    "sort_key": (-int(acmg), -score, ac, -qual),
-                    "row": [
-                        r.get("Samples_ID", ""),
-                        f"chr{r.get('SV_chrom', '')}:{r.get('SV_start', '')}-{r.get('SV_end', '')}",
-                        r.get("SV_type", ""),
-                        r.get("SV_length", ""),
-                        r.get("CytoBand", ""),
-                        f"{qual:.2f}",
-                        acmg,
-                        r.get("AnnotSV_ranking_score", ""),
-                        str(ac),
-                        r.get("Cohort_AN", ""),
-                        r.get("Cohort_AF", ""),
-                        r.get("Gene_count", ""),
-                        r.get("Gene_name", ""),
-                        r.get("OMIM_ID", ""),
-                        r.get("OMIM_phenotype", ""),
-                        r.get("GenCC_disease", "")
-                    ]
-                })
-
-candidates.sort(key=lambda x: x["sort_key"])
-
-with open(out_file, "w", newline="") as fout:
-    writer = csv.writer(fout, delimiter="\\t")
-    writer.writerow(summary_cols)
-    for item in candidates:
-        writer.writerow(item["row"])
-EOF
+    printf "Sample_ID\\tLocus\\tSV_type\\tSV_length\\tCytoBand\\tQUAL\\tACMG_class\\tAnnotSV_ranking_score\\tCohort_AC\\tCohort_AN\\tCohort_AF\\tGene_count\\tGene_name\\tOMIM_ID\\tOMIM_phenotype\\tGenCC_disease\\n" > cohort_candidate_cnvs.summary.tsv
+    cat body.tsv >> cohort_candidate_cnvs.summary.tsv
     """
 }
+
 
 
 workflow cnvs {
