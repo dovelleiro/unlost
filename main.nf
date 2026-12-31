@@ -5,13 +5,12 @@ nextflow.enable.dsl = 2
 include { wes        } from './workflows/wes.nf'
 include { rnaseq     } from './workflows/rnaseq.nf'
 include { wes_rnaseq } from './workflows/wes_rnaseq.nf'
-
-
+include { cnvs }       from './workflows/cnvs.nf'
 
 // Default unnamed workflow (used when running without -entry)
 workflow {
     if (!params.workflow) {
-        error "Please specify a workflow with --workflow [wes | rnaseq | wes_rnaseq] or -entry [wes | rnaseq | wes_rnaseq]"
+        error "Please specify a workflow with --workflow [wes | rnaseq | wes_rnaseq | cnvs] or -entry [wes | rnaseq | wes_rnaseq | cnvs]"
     }
 
     def selected_wf = params.workflow.toLowerCase()
@@ -22,7 +21,9 @@ workflow {
         rnaseq()
     } else if (selected_wf == 'wes_rnaseq') {
         wes_rnaseq()
-    } else {
+    } else if (selected_wf == 'cnvs') {
+        cnvs()
+    }else {
         error "Unknown workflow '${params.workflow}'. Valid options: wes, rnaseq, wes_rnaseq"
     }
 }
