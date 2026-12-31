@@ -1,6 +1,6 @@
 process exomiser_lirical_vep_Excel {
     container 'docker://dovelleiro/rbase'
-    publishDir params.merged_results, mode: 'copy'
+    publishDir params.wes_merged_results, mode: 'copy'
     cpus 4
     memory 8.GB
     tag "Excel report Exomiser + LIRICAL + VEP on ${sample_name}"

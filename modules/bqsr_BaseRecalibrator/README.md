@@ -7,7 +7,7 @@ Evaluation is scoped to either `wgs_calling_regions.hg38.interval_list` or a sam
 ## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
 * **Resources:** `5 CPUs` · `10 GB RAM` (`-Xmx8g`)
-* **Publish Directory:** `params.outdir_bams` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_outdir_bams` (`mode: 'copy'`)
 
 ## Inputs
 
@@ -27,7 +27,7 @@ Evaluation is scoped to either `wgs_calling_regions.hg38.interval_list` or a sam
 ```nextflow
 process bqsr_BaseRecalibrator {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir params.outdir_bams, mode: 'copy'
+    publishDir params.wes_outdir_bams, mode: 'copy'
     cpus 5
     memory 10.GB
     tag "BQSR on ${sample_name}"

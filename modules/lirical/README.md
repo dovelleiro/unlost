@@ -7,7 +7,7 @@ Outputs include both a machine-readable TSV table and an interactive HTML report
 ## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.exomiser.lirical:0.2`
 * **Resources:** `4 CPUs` · `8 GB RAM`
-* **Publish Directory:** `params.outdir_prioritization` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_outdir_prioritization` (`mode: 'copy'`)
 
 ## Inputs
 
@@ -29,7 +29,7 @@ Outputs include both a machine-readable TSV table and an interactive HTML report
 ```nextflow
 process lirical {
     container 'docker://dovelleiro/cbra.exomiser.lirical:0.2'
-    publishDir params.outdir_prioritization, mode: 'copy'
+    publishDir params.wes_outdir_prioritization, mode: 'copy'
     cpus 4
     memory 8.GB
     tag "LIRICAL on ${sample_name}"

@@ -1,6 +1,6 @@
 process lirical {
     container 'docker://dovelleiro/cbra.exomiser.lirical:0.2'
-    publishDir params.outdir_prioritization, mode: 'copy'
+    publishDir params.wes_outdir_prioritization, mode: 'copy'
     cpus 4
     memory 8.GB
     tag "LIRICAL on ${sample_name}"

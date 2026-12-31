@@ -7,7 +7,7 @@ Outputs include ranked variant-level TSVs, gene-level TSVs, and interactive HTML
 ## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.exomiser.lirical:0.2`
 * **Resources:** `5 CPUs` · `10 GB RAM` (`-Xmx8g`)
-* **Publish Directory:** `params.outdir_prioritization` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_outdir_prioritization` (`mode: 'copy'`)
 
 ## Inputs
 
@@ -27,7 +27,7 @@ Outputs include ranked variant-level TSVs, gene-level TSVs, and interactive HTML
 ```nextflow
 process exomiser{
     container 'docker://dovelleiro/cbra.exomiser.lirical:0.2'
-    publishDir params.outdir_prioritization, mode: 'copy'
+    publishDir params.wes_outdir_prioritization, mode: 'copy'
     cpus 5
     memory 10.GB
     tag "Exomiser on ${sample_name}"

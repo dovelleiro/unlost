@@ -1,6 +1,6 @@
 process merge_exomiser_lirical_vep {
     container 'docker://dovelleiro/rbase'
-    publishDir params.merged_results, mode: 'copy'
+    publishDir params.wes_merged_results, mode: 'copy'
     cpus 4
     memory 8.GB
     tag "Merge Exomiser + LIRICAL + VEP on ${sample_name}"

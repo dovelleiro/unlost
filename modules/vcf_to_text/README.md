@@ -7,7 +7,7 @@ Post-processing via `awk` strips bracketed header indices and transcript prefixe
 ## Tool & Resources
 * **Container:** `docker://dovelleiro/cbra.bcftools:1.23`
 * **Resources:** `5 CPUs` · `5 GB RAM`
-* **Publish Directory:** `params.outdir_vcfs` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_outdir_vcfs` (`mode: 'copy'`)
 
 ## Filtering & Formatting Rules
 * Excludes non-`PASS` variants (`FILTER!="PASS"`).
@@ -31,7 +31,7 @@ Post-processing via `awk` strips bracketed header indices and transcript prefixe
 ```nextflow
 process vcf_to_text{
     container 'docker://dovelleiro/cbra.bcftools:1.23'
-    publishDir params.outdir_vcfs, mode: 'copy'
+    publishDir params.wes_outdir_vcfs, mode: 'copy'
     cpus 5
     memory 5.GB
     tag "VCF to TXT on ${sample_name}"

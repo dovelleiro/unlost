@@ -7,7 +7,7 @@ The resulting `${sample_name}.master_annotated.tsv` file serves as the consolida
 ## Tool & Resources
 * **Container:** `docker://dovelleiro/rbase`
 * **Resources:** `4 CPUs` · `8 GB RAM`
-* **Publish Directory:** `params.merged_results` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_merged_results` (`mode: 'copy'`)
 
 ## Inputs
 
@@ -26,7 +26,7 @@ The resulting `${sample_name}.master_annotated.tsv` file serves as the consolida
 ```nextflow
 process merge_exomiser_lirical_vep {
     container 'docker://dovelleiro/rbase'
-    publishDir params.merged_results, mode: 'copy'
+    publishDir params.wes_merged_results, mode: 'copy'
     cpus 4
     memory 8.GB
     tag "Merge Exomiser + LIRICAL + VEP on ${sample_name}"

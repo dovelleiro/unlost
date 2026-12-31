@@ -7,7 +7,7 @@ The generated `.xlsx` file is copied into `params.merged_results` as the primary
 ## Tool & Resources
 * **Container:** `docker://dovelleiro/rbase`
 * **Resources:** `4 CPUs` · `8 GB RAM`
-* **Publish Directory:** `params.merged_results` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_merged_results` (`mode: 'copy'`)
 
 ## Inputs
 
@@ -26,7 +26,7 @@ The generated `.xlsx` file is copied into `params.merged_results` as the primary
 ```nextflow
 process exomiser_lirical_vep_Excel {
     container 'docker://dovelleiro/rbase'
-    publishDir params.merged_results, mode: 'copy'
+    publishDir params.wes_merged_results, mode: 'copy'
     cpus 4
     memory 8.GB
     tag "Excel report Exomiser + LIRICAL + VEP on ${sample_name}"

@@ -1,6 +1,6 @@
 process exomiser{
     container 'docker://dovelleiro/cbra.exomiser.lirical:0.2'
-    publishDir params.outdir_prioritization, mode: 'copy'
+    publishDir params.wes_outdir_prioritization, mode: 'copy'
     cpus 5
     memory 10.GB
     tag "Exomiser on ${sample_name}"

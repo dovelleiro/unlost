@@ -7,7 +7,7 @@ Passing `--CREATE_INDEX true` generates the accompanying `.g.vcf.gz.tbi` index d
 ## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
 * **Resources:** `2 CPUs` · `5 GB RAM` (`-Xmx4g`)
-* **Publish Directory:** `params.outdir_gvcfs` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_outdir_gvcfs` (`mode: 'copy'`)
 
 ## Inputs
 
@@ -26,7 +26,7 @@ Passing `--CREATE_INDEX true` generates the accompanying `.g.vcf.gz.tbi` index d
 ```nextflow
 process merge_gvcfs {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir params.outdir_gvcfs, mode: 'copy'
+    publishDir params.wes_outdir_gvcfs, mode: 'copy'
     tag "Merge gVCFs on ${sample_name}"
     cpus 2
     memory 5.GB

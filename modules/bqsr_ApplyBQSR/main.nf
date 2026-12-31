@@ -1,6 +1,6 @@
 process bqsr_ApplyBQSR {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir params.outdir_bams, mode: 'copy'
+    publishDir params.wes_outdir_bams, mode: 'copy'
     cpus 5
     memory 10.GB
     tag "BQSR on ${sample_name}"

@@ -7,7 +7,7 @@ The resulting bgzipped VCF (`${sample_name}.ann.vcf.gz`) is indexed with Tabix t
 ## Tool & Resources
 * **Container:** `docker://ensemblorg/ensembl-vep:release_116.2`
 * **Resources:** `6 CPUs` · `20 GB RAM`
-* **Publish Directory:** `params.outdir_vcfs` (`mode: 'copy'`)
+* **Publish Directory:** `params.wes_outdir_vcfs` (`mode: 'copy'`)
 
 ## Inputs
 
@@ -31,7 +31,7 @@ The resulting bgzipped VCF (`${sample_name}.ann.vcf.gz`) is indexed with Tabix t
 ```nextflow
 process annotate_vcf{
     container 'docker://ensemblorg/ensembl-vep:release_116.2'
-    publishDir params.outdir_vcfs, mode: 'copy'
+    publishDir params.wes_outdir_vcfs, mode: 'copy'
     cpus 6
     memory 20.GB
     tag "Annotation on ${sample_name}"
