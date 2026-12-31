@@ -438,6 +438,90 @@ process merge_cohort_af {
 }
 
 
+process summarize_cohort_candidates {
+    container 'quay.io/biocontainers/annotsv:3.4.2--py311hdfd78af_0'
+    publishDir "${params.outdir_vcfs}/cnvs", mode: 'copy'
+    cpus 1
+    memory 2.GB
+    tag "Summarize cohort CNV candidates"
+
+    input:
+        path(all_cohort_tsvs)
+
+    output:
+        path("cohort_candidate_cnvs.summary.tsv")
+
+    script:
+    """
+    python3 - << 'EOF'
+import csv, glob
+
+input_files = sorted(glob.glob("*.annotsv.cohort_af.tsv"))
+out_file = "cohort_candidate_cnvs.summary.tsv"
+
+summary_cols = [
+    "Sample_ID", "Locus", "SV_type", "SV_length", "CytoBand",
+    "QUAL", "ACMG_class", "AnnotSV_ranking_score",
+    "Cohort_AC", "Cohort_AN", "Cohort_AF",
+    "Gene_count", "Gene_name", "OMIM_ID", "OMIM_phenotype", "GenCC_disease"
+]
+
+candidates = []
+for path in input_files:
+    with open(path, "r") as fin:
+        reader = csv.DictReader(fin, delimiter="\\t")
+        for r in reader:
+            if r.get("Annotation_mode") != "full":
+                continue
+            try:
+                ac = int(r.get("Cohort_AC", 99))
+            except ValueError:
+                ac = 99
+            try:
+                qual = float(r.get("QUAL", 0) or 0)
+            except ValueError:
+                qual = 0.0
+            try:
+                score = float(r.get("AnnotSV_ranking_score", -99) or -99)
+            except ValueError:
+                score = -99.0
+
+            acmg = str(r.get("ACMG_class", "")).replace("full=", "").strip()
+
+            # Keep rare (Cohort_AC <= 2), high-confidence (QUAL >= 50), ACMG Class 3-5 CNVs
+            if ac <= 2 and qual >= 50 and acmg in {"3", "4", "5"}:
+                candidates.append({
+                    "sort_key": (-int(acmg), -score, ac, -qual),
+                    "row": [
+                        r.get("Samples_ID", ""),
+                        f"chr{r.get('SV_chrom', '')}:{r.get('SV_start', '')}-{r.get('SV_end', '')}",
+                        r.get("SV_type", ""),
+                        r.get("SV_length", ""),
+                        r.get("CytoBand", ""),
+                        f"{qual:.2f}",
+                        acmg,
+                        r.get("AnnotSV_ranking_score", ""),
+                        str(ac),
+                        r.get("Cohort_AN", ""),
+                        r.get("Cohort_AF", ""),
+                        r.get("Gene_count", ""),
+                        r.get("Gene_name", ""),
+                        r.get("OMIM_ID", ""),
+                        r.get("OMIM_phenotype", ""),
+                        r.get("GenCC_disease", "")
+                    ]
+                })
+
+candidates.sort(key=lambda x: x["sort_key"])
+
+with open(out_file, "w", newline="") as fout:
+    writer = csv.writer(fout, delimiter="\\t")
+    writer.writerow(summary_cols)
+    for item in candidates:
+        writer.writerow(item["row"])
+EOF
+    """
+}
 
 
 workflow cnvs {
@@ -593,6 +677,11 @@ workflow cnvs {
         ch_annotsv_out,
         ch_all_nonref_vcfs
     )
+
+    // 15. Generate cohort-wide prioritized candidate CNV summary table
+    ch_all_cohort_tsvs = ch_final_tsv.map { sample_name, tsv -> tsv }.collect()
+    summarize_cohort_candidates(ch_all_cohort_tsvs)
+
 
 
 
