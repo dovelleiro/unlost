@@ -1,6 +1,8 @@
 # bqsr_ApplyBQSR
 
 Applies the BQSR recalibration table to produce analysis-ready BAM files with binned quality scores (`--static-quantized-quals 10 20 30`) and MD5 checksums.
+This second pass of GATK Base Quality Score Recalibration adjusts empirical base qualities while preserving original scores (`--use-original-qualities`) and recording processing metadata (`--add-output-sam-program-record`).
+Target genomic regions are dynamically restricted with `-ip 100` padding using either the bundled WGS calling regions or a custom capture kit interval file.
 
 ## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
@@ -19,6 +21,51 @@ Applies the BQSR recalibration table to produce analysis-ready BAM files with bi
 | Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
 | `bqsr_bam` | `tuple` | `[sample_name, ${sample_name}_bqsr.bam, ${sample_name}_bqsr.bai]` | Recalibrated BAM and BAI index |
+
+## Process Code
+
+```nextflow
+process bqsr_ApplyBQSR {
+    container 'docker://broadinstitute/gatk:4.6.2.0'
+    publishDir params.outdir_bams, mode: 'copy'
+    cpus 5
+    memory 10.GB
+    tag "BQSR on ${sample_name}"
+
+    input:
+    tuple   val(sample_name), path (table_bqsr), 
+            path (dedup_bam), path (dedup_bam_index), val(kit)
+    path(gatkbundle)
+
+    output:
+    tuple val(sample_name), path ("${sample_name}_bqsr.bam"), path ("${sample_name}_bqsr.bai")
+    
+    script:
+    def intervals
+    if(kit=="WGS"){
+        intervals ="${gatkbundle}/wgs_calling_regions.hg38.interval_list"
+    }
+    else{
+        intervals = kit 
+    }
+    """
+    gatk --java-options "-Xmx8g" \
+            ApplyBQSR \
+            --create-output-bam-md5 \
+            --add-output-sam-program-record \
+            --create-output-bam-index true \
+            -R "${gatkbundle}/Homo_sapiens_assembly38.fasta" \
+            -I ${dedup_bam} \
+            --use-original-qualities \
+            -O ${sample_name}_bqsr.bam \
+            -bqsr ${table_bqsr} \
+            -L ${intervals} -ip 100 \
+            --static-quantized-quals 10 --static-quantized-quals 20 --static-quantized-quals 30
+
+    """
+
+}
+```
 
 ## Usage Example
 
