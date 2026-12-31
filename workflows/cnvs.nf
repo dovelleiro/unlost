@@ -231,28 +231,24 @@ process joint_cnv_segmentation {
         path(seg_tbis)
         path(filtered_intervals)
         path(gatkbundle)
+        path(ped_file)
 
     output:
         path("cohort.clustered.vcf.gz"), emit: vcf
         path("cohort.clustered.vcf.gz.tbi"), emit: tbi
 
     script:
-    def vcf_inputs = seg_vcfs.sort { it.name }.collect { "-V ${it}" }.join(' ')
+    def vcf_inputs = seg_vcfs.sort { f -> f.name }.collect { f -> "-V ${f}" }.join(' ')
     """
-    # Create dummy ped required by GATK JointGermlineCNVSegmentation
-    for v in ${seg_vcfs}; do
-        s=\$(basename \$v .genotyped_segments.vcf.gz)
-        echo -e "FAM\t\${s}\t0\t0\t0\t0" >> dummy.ped
-    done
-
     gatk JointGermlineCNVSegmentation \
         -R "${gatkbundle}/Homo_sapiens_assembly38.fasta" \
         ${vcf_inputs} \
         --model-call-intervals ${filtered_intervals} \
-        --pedigree dummy.ped \
+        --pedigree ${ped_file} \
         -O cohort.clustered.vcf.gz
     """
 }
+
 
 
 // Pre-filter Normal Diploid Segments (CN == 2)
@@ -492,7 +488,26 @@ workflow cnvs {
     ch_hpos = ch_rows
         .map { row -> tuple(row.name, row.hpos) }
         .unique()
+    
+    // Parse sample sheet (sample_id, bam, hpo, sex)
+    ch_samples_meta = Channel
+        .fromPath(params.samples, checkIfExists: true)
+        .splitCsv(header: true, sep: '\t')
+        .map { row ->
+            def raw_sex = row.sex?.toString()?.trim()?.toUpperCase()
+            def ped_sex = (raw_sex in ['1', 'M', 'MALE']) ? '1' :
+                          (raw_sex in ['2', 'F', 'FEMALE']) ? '2' :
+                          error("ERROR: Invalid or missing sex '${row.sex}' for sample '${row.sample_id}'. Use 1/M or 2/F.")
+            tuple(row.sample_id.trim(), file(row.bam.trim(), checkIfExists: true), row.hpo?.trim() ?: "", ped_sex)
+        }
 
+    // Split channels for downstream processes
+    ch_input_bams = ch_samples_meta.map { sample_id, bam, hpo, sex -> tuple(sample_id, bam) }
+    ch_hpos       = ch_samples_meta.map { sample_id, bam, hpo, sex -> tuple(sample_id, hpo) }
+    ch_ped_lines  = ch_samples_meta.map { sample_id, bam, hpo, sex -> "FAM\t${sample_id}\t0\t0\t${sex}\t0" }
+
+    
+    
     // 4. Preprocess intervals once
     ch_preproc_intervals = preprocess_intervals(gatkbundle_dir, cnv_bed_file)
 
@@ -555,12 +570,17 @@ workflow cnvs {
     // 11. Cluster cohort segments to assess internal batch frequency
     ch_all_seg_vcfs = ch_cnv_vcfs.map { row -> row[3] }.collect()
     ch_all_seg_tbis = ch_cnv_vcfs.map { row -> row[4] }.collect()
-    ch_cohort_vcf   = joint_cnv_segmentation(
+    ch_ped_file = ch_ped_lines
+        .collectFile(name: 'cohort.ped', newLine: true, sort: true)
+
+    ch_cohort_vcf = joint_cnv_segmentation(
         ch_all_seg_vcfs,
         ch_all_seg_tbis,
         ch_intervals.filtered,
-        gatkbundle_dir
+        gatkbundle_dir,
+        ch_ped_file
     )
+
 
     // 12. Filter per-sample VCFs to non-reference CNVs (QS >= 20)
     ch_nonref_vcfs = filter_nonref_cnvs(
