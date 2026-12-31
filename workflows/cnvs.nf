@@ -573,27 +573,23 @@ workflow cnvs {
         ch_ploidy.calls,
         gatkbundle_dir
     )
-    
-    // 11. Collect all filtered per-sample VCFs for internal cohort frequency calculation
+
+    // 11. Filter out 0/0 reference blocks and low-quality calls
+    ch_nonref_vcfs = filter_cnv_calls(ch_cnv_vcfs)
+
+    // 12. Collect all filtered per-sample VCFs for internal cohort frequency calculation
     ch_all_nonref_vcfs = ch_nonref_vcfs.map { sample_name, vcf -> vcf }.collect()
 
-    // 12. Join with ch_hpos and annotate with AnnotSV
+    // 13. Join with ch_hpos and annotate with AnnotSV
     ch_annotsv_in  = ch_nonref_vcfs.join(ch_hpos)
     ch_annotsv_out = run_annotsv(ch_annotsv_in, annotsv_db_dir)
 
-    // 13. Append internal Cohort_AC, Cohort_AN, and Cohort_AF to each sample's AnnotSV table
+    // 14. Append internal Cohort_AC, Cohort_AN, and Cohort_AF to each sample's AnnotSV table
     ch_final_tsv = merge_cohort_af(
         ch_annotsv_out,
         ch_all_nonref_vcfs
     )
 
-
-    // 14. Append internal Cohort_AC, Cohort_AN, and Cohort_AF to each sample's AnnotSV table
-    merge_cohort_af(
-        ch_annotsv_out,
-        ch_cohort_vcf.vcf,
-        ch_cohort_vcf.tbi
-    )
 
 
     
