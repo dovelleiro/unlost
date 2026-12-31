@@ -122,8 +122,14 @@ process determine_contig_ploidy {
         path("ploidy-model"), emit: model
         path("ploidy-calls"), emit: calls
 
-    script:
+        script:
     """
+    export PYTENSOR_FLAGS="base_compiledir=\$PWD/.pytensor"
+    export OMP_NUM_THREADS=8
+    export OPENBLAS_NUM_THREADS=8
+    export MKL_NUM_THREADS=8
+    export NUMEXPR_NUM_THREADS=8
+
     # Prevent false XXX (chrX=3) or XYY (chrY=2) ploidy assignments in WES
     awk -F'\\t' 'BEGIN{OFS="\\t"}
         NR==1 {
@@ -133,11 +139,17 @@ process determine_contig_ploidy {
         \$1=="chrX" && ("PLOIDY_3" in c) { \$(c["PLOIDY_3"])="0.0001" }
         \$1=="chrY" && ("PLOIDY_2" in c) { \$(c["PLOIDY_2"])="0.0001" }
         { print }
-    ' <YOUR_ORIGINAL_PRIORS_VAR> > adjusted_ploidy_priors.tsv
+    ' contig_ploidy_priors_hg38.tsv > adjusted_ploidy_priors_hg38.tsv
 
-    # Keep your exact original gatk DetermineGermlineContigPloidy command below,
-    # replacing only the --contig-ploidy-priors argument with adjusted_ploidy_priors.tsv
+    gatk DetermineGermlineContigPloidy \\
+        -L targets.cohort.gc.filtered.interval_list \\
+        --interval-merging-rule OVERLAPPING_ONLY \\
+        -I NMD04.tsv -I NMD05.tsv -I NMD06.tsv -I NMD07.tsv -I NMD08.tsv -I NMD10.tsv -I NMD11.tsv -I NMD12.tsv -I NMD13.tsv -I NMD14.tsv -I NMD16.tsv -I NMD17.tsv -I NMD18.tsv -I NMD19.tsv -I NMD21.tsv -I NMD23.tsv -I NMD24.tsv -I NMD25.tsv -I NMD26.tsv -I NMD27.tsv -I NMD28.tsv -I NMD29.tsv -I NMD30.tsv -I NMD31.tsv -I NMD35.tsv -I NMD37.tsv -I NMD39.tsv \\
+        --contig-ploidy-priors adjusted_ploidy_priors_hg38.tsv \\
+        --output . \\
+        --output-prefix ploidy
     """
+
 
 
 }
