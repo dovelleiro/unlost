@@ -575,7 +575,11 @@ workflow cnvs {
     )
 
     // 11. Filter out 0/0 reference blocks and low-quality calls
-    ch_nonref_vcfs = filter_nonref_cnvs(ch_cnv_vcfs)
+    ch_nonref_vcfs = filter_nonref_cnvs(
+        ch_cnv_vcfs.map { sample_name, int_vcf, int_tbi, seg_vcf, seg_tbi, ratios ->
+            tuple(sample_name, seg_vcf, seg_tbi)
+        }
+    )
 
     // 12. Collect all filtered per-sample VCFs for internal cohort frequency calculation
     ch_all_nonref_vcfs = ch_nonref_vcfs.map { sample_name, vcf -> vcf }.collect()
@@ -589,6 +593,7 @@ workflow cnvs {
         ch_annotsv_out,
         ch_all_nonref_vcfs
     )
+
 
 
 
