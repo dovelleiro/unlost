@@ -489,22 +489,34 @@ workflow cnvs {
         .map { row -> tuple(row.name, row.hpos) }
         .unique()
     
-    // Parse sample sheet (sample_id, bam, hpo, sex)
+    // Parse sample sheet (name, bam, hpos, sex)
     ch_samples_meta = Channel
         .fromPath(params.samples, checkIfExists: true)
-        .splitCsv(header: true, sep: '\t')
+        .splitCsv(header: true, sep: '\t', strip: true)
+        .filter { row -> row.name || row.bam }
         .map { row ->
+            def sid = row.name?.toString()?.trim()
+            if (!sid) error "ERROR: Missing 'name' column in ${params.samples}. Found headers: ${row.keySet()}"
+
+            def bam_path = row.bam?.toString()?.trim()
+            if (!bam_path) error "ERROR: Missing 'bam' path for sample '${sid}' in ${params.samples}."
+
+            // Strip surrounding single/double quotes from hpos
+            def hpo_str = row.hpos?.toString()?.replaceAll(/['"]/, '')?.trim() ?: ""
+
             def raw_sex = row.sex?.toString()?.trim()?.toUpperCase()
             def ped_sex = (raw_sex in ['1', 'M', 'MALE']) ? '1' :
                           (raw_sex in ['2', 'F', 'FEMALE']) ? '2' :
-                          error("ERROR: Invalid or missing sex '${row.sex}' for sample '${row.sample_id}'. Use 1/M or 2/F.")
-            tuple(row.sample_id.trim(), file(row.bam.trim(), checkIfExists: true), row.hpo?.trim() ?: "", ped_sex)
+                          error("ERROR: Invalid or missing 'sex' ('${row.sex}') for sample '${sid}'. Use 1/M or 2/F.")
+
+            tuple(sid, file(bam_path, checkIfExists: true), hpo_str, ped_sex)
         }
 
     // Split channels for downstream processes
-    ch_input_bams = ch_samples_meta.map { sample_id, bam, hpo, sex -> tuple(sample_id, bam) }
-    ch_hpos       = ch_samples_meta.map { sample_id, bam, hpo, sex -> tuple(sample_id, hpo) }
-    ch_ped_lines  = ch_samples_meta.map { sample_id, bam, hpo, sex -> "FAM\t${sample_id}\t0\t0\t${sex}\t0" }
+    ch_input_bams = ch_samples_meta.map { sid, bam, hpos, sex -> tuple(sid, bam) }
+    ch_hpos       = ch_samples_meta.map { sid, bam, hpos, sex -> tuple(sid, hpos) }
+    ch_ped_lines  = ch_samples_meta.map { sid, bam, hpos, sex -> "FAM\t${sid}\t0\t0\t${sex}\t0" }
+
 
     
     
