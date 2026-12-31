@@ -144,8 +144,8 @@ process determine_contig_ploidy {
 process germline_cnv_caller {
     container 'docker://broadinstitute/gatk:4.6.2.0'
     publishDir "${params.outdir_vcfs}/cnvs/gcnv_calls", mode: 'copy'
-    cpus 12
-    memory 40.GB
+    cpus 20
+    memory 80.GB
     tag "GermlineCNVCaller (Cohort)"
 
     input:
