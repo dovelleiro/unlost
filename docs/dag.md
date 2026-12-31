@@ -23,6 +23,10 @@ flowchart TD
         MARKDUP --> APPLYBQSR[bqsr_ApplyBQSR]
         BASERECAL --> APPLYBQSR
     end
+    
+    subgraph CNV ["3. CNV Read-Count Generation"]
+        APPLYBQSR --> CNVBAM2TXT[cnv_bam_to_txt]
+    end
 
     subgraph CALL ["3. Variant Calling & Filtering"]
         APPLYBQSR --> INTERVALS[split_intervals]
