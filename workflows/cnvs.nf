@@ -7,7 +7,7 @@
 // nextflow run /home/david/git/unlost/main.nf -profile mipc --workflow cnvs   --samples cnvs_samples.txt --cnv_bed /media/david/Data1Tb/DB/Twist_Exome_Core_Covered_Targets_hg38.bed --umap_k100 /media/david/Data1Tb/cnvs_annotations/hg38_umap_k100_single_merged.bed --ploidy_priors /media/david/Data1Tb/cnvs_annotations/contig_ploidy_priors_hg38.tsv --mappability_track /media/david/Data1Tb/cnvs_annotations/hg38_umap_k100_single_merged.bed --segdup_track /media/david/Data1Tb/cnvs_annotations/hg38_segdups_merged.bed --annotsv_db /media/david/Data1Tb/cnvs_annotations/annotsv_db -resume
 
 // nextflow run /home/david/git/unlost/main.nf -profile mipc --workflow cnvs --samples cnvs_samples.txt --cnv_bed /media/david/Data1Tb/DB/Twist_Exome_Core_Covered_Targets_hg38.bed -resume
-// nextflow run dovelleiro/unlost -profile franklin -latest --workflow cnvs --samples cnvs_samples.txt --cnv_bed /mnt/DB/Twist_Exome_Core_Covered_Targets_hg38.bed -resume
+// nextflow run dovelleiro/unlost -profile franklin -r dev -latest --workflow cnvs --samples cnvs_samples.txt --cnv_bed /mnt/DB/Twist_Exome_Core_Covered_Targets_hg38.bed -resume
 
 
 nextflow.enable.dsl = 2
@@ -144,8 +144,8 @@ process determine_contig_ploidy {
 process germline_cnv_caller {
     container 'docker://broadinstitute/gatk:4.6.2.0'
     publishDir "${params.outdir_vcfs}/cnvs/gcnv_calls", mode: 'copy'
-    cpus 12
-    memory 40.GB
+    cpus 20
+    memory 80.GB
     tag "GermlineCNVCaller (Cohort)"
 
     input:

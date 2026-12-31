@@ -20,7 +20,6 @@ include { bcftools_norm } from '../modules/bcftools_norm'
 include { gatk_filtervcf } from '../modules/gatk_filtervcf'
 include { annotate_vcf } from '../modules/annotate_vcf'
 include { vcf_to_text } from '../modules/vcf_to_text'
-include { cnv_bam_to_txt } from '../modules/cnv_bam_to_txt'
 include { exomiser_params } from '../modules/exomiser_params'
 include { exomiser } from '../modules/exomiser'
 include { lirical } from '../modules/lirical'
@@ -153,9 +152,6 @@ workflow wes {
     // Annotated-vcf to tab sepparated with bcftools
     vcf_to_text (annotate_vcf_ch)
 
-    // CNV BAM to TXT
-    cnv_bam_to_txt(bqsr_ApplyBQSR_ch.join(ch_unique.map { tuple -> tuple[0,2] }, by:0),
-                                        gatk_bundle_ch)
 
     ///////////////////               EXOMISER                   ///////////////////
 

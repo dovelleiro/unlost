@@ -1,6 +1,8 @@
 # genotypegvcfs
 
 Performs genotyping on merged sample GVCFs against GRCh38 (`Homo_sapiens_assembly38.fasta`) using `gatk GenotypeGVCFs`.
+This step converts reference confidence blocks and candidate alleles from the combined GVCF into concrete diploid genotype calls (`GT`) and quality annotations.
+It produces a standard compressed, Tabix-indexed VCF (`${sample_name}.vcf.gz`) ready for multiallelic splitting and left-alignment in `bcftools_norm`.
 
 ## Tool & Resources
 * **Container:** `docker://broadinstitute/gatk:4.6.2.0`
@@ -18,6 +20,33 @@ Performs genotyping on merged sample GVCFs against GRCh38 (`Homo_sapiens_assembl
 | Output Channel | Type | Pattern / Format | Description |
 | :--- | :--- | :--- | :--- |
 | `vcf` | `tuple` | `[sample_name, ${sample_name}.vcf.gz, ${sample_name}.vcf.gz.tbi]` | Genotyped VCF and Tabix index |
+
+## Process Code
+
+```nextflow
+process genotypegvcfs {
+   container 'docker://broadinstitute/gatk:4.6.2.0'
+   cpus 5
+   memory 10.GB
+   tag "Genotypegvcfs on ${sample_name}"
+
+    input:
+         tuple val(sample_name), path (gvcf), path (gvcb_tbi)
+         path(gatkbundle)
+
+    output:
+        tuple val(sample_name), path ("${sample_name}.vcf.gz"), path ("${sample_name}.vcf.gz.tbi")
+    
+    script:
+    """
+        gatk --java-options "-Xmx8g" \
+        GenotypeGVCFs \
+        -R "${gatkbundle}/Homo_sapiens_assembly38.fasta" \
+        -V ${gvcf} \
+        -O "${sample_name}.vcf.gz"
+    """
+ }
+```
 
 ## Usage Example
 
