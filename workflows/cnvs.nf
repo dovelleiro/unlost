@@ -356,9 +356,15 @@ process run_annotsv {
 // a deletion in one sample and a duplication in another—the script below matches both coordinates (≥ 50% reciprocal overlap) AND CNV type (DEL vs DUP) 
 // so deletions are only counted against cohort deletions, and duplications against cohort duplications.
 
+// Comentarios de arriba eran para joint_cnv_segmentation
+
+// Replacing joint_cnv_segmentation with the bcftools + bedtools reciprocal-overlap calculation inside merge_cohort_af (from the previous step) 
+// completely bypasses GATK's SV JointGermlineCNVSegmentation walker while giving you the exact same Cohort_AC, Cohort_AN, and Cohort_AF columns across all 27 samples.
+
+
 
 process merge_cohort_af {
-    container 'quay.io/biocontainers/mulled-v2-fe8faa35dbf6dc65a0f7f5d4ea12e31a79f73e40:219b6c272b25e7e642ae3ff0bf0c5c81a5135ab4-0' // Contains both bcftools and bedtools
+    container 'quay.io/biocontainers/mulled-v2-fe8faa35dbf6dc65a0f7f5d4ea12e31a79f73e40:219b6c272b25e7e642ae3ff0bf0c5c81a5135ab4-0'
     publishDir "${params.outdir_vcfs}/cnvs/final_annotated", mode: 'copy'
     cpus 2
     memory 4.GB
@@ -366,8 +372,7 @@ process merge_cohort_af {
 
     input:
         tuple val(sample_name), path(annotsv_tsv)
-        path(cohort_vcf)
-        path(cohort_tbi)
+        path(all_nonref_vcfs)
 
     output:
         tuple val(sample_name), path("${sample_name}.annotsv.cohort_af.tsv")
@@ -376,72 +381,62 @@ process merge_cohort_af {
     """
     # 1. Handle empty AnnotSV tables gracefully
     if [ \$(wc -l < ${annotsv_tsv}) -le 2 ] && grep -q "^NONE" ${annotsv_tsv}; then
-        awk 'BEGIN{OFS="\t"} NR==1{print \$0, "Cohort_AC", "Cohort_AN", "Cohort_AF"} NR>1{print \$0, "0", "0", "0.0000"}' ${annotsv_tsv} > ${sample_name}.annotsv.cohort_af.tsv
+        awk 'BEGIN{OFS="\\t"} NR==1{print \$0, "Cohort_AC", "Cohort_AN", "Cohort_AF"} NR>1{print \$0, "0", "0", "0.0000"}' ${annotsv_tsv} > ${sample_name}.annotsv.cohort_af.tsv
         exit 0
     fi
 
-    # 2. Recompute AC, AN, AF on the clustered cohort VCF and extract BED (chr, start, end, svtype, AC, AN, AF)
-    bcftools +fill-tags ${cohort_vcf} -Ou -- -t AC,AN,AF | \
-    bcftools query -f '%CHROM\t%POS0\t%INFO/END\t%ALT\t%INFO/AC\t%INFO/AN\t%INFO/AF\n' | \
-    sed -e 's/<DEL>/DEL/g' -e 's/<DUP>/DUP/g' > cohort_freq.bed
+    # 2. Build cohort BED of all non-reference CNVs across all samples in the batch
+    total_samples=\$(ls -1 ${all_nonref_vcfs} | wc -l)
+    cohort_an=\$((total_samples * 2))
 
-    # 3. Extract BED from AnnotSV TSV (Row_idx, chr, start, end, svtype)
-    # AnnotSV columns: 2=SV_chrom, 3=SV_start, 4=SV_end, 6=SV_type
-    awk -F'\t' 'BEGIN{OFS="\t"} NR>1 {
+    > all_cohort_cnvs.bed
+    for vcf in ${all_nonref_vcfs}; do
+        sname=\$(basename "\$vcf" .cnvs.nonref.vcf.gz)
+        bcftools query -f "%CHROM\\t%POS0\\t%INFO/END\\t%ALT\\t\${sname}\\n" "\$vcf" | \
+            sed -e 's/<DEL>/DEL/g' -e 's/<DUP>/DUP/g' >> all_cohort_cnvs.bed
+    done
+
+    # 3. Extract BED from AnnotSV TSV (chr, start, end, row_idx, svtype)
+    awk -F'\\t' 'BEGIN{OFS="\\t"} NR>1 {
         svtype = \$6;
         if (svtype ~ /DEL|LOSS/) svtype = "DEL";
         else if (svtype ~ /DUP|GAIN/) svtype = "DUP";
         print \$2, (\$3 > 0 ? \$3 - 1 : 0), \$4, NR, svtype
     }' ${annotsv_tsv} > query_cnvs.bed
 
-    # 4. Intersect with >= 50% reciprocal overlap (-f 0.5 -r) and match CNV type (DEL==DEL, DUP==DUP)
-    bedtools intersect -a query_cnvs.bed -b cohort_freq.bed -f 0.5 -r -wao | \
-    awk -F'\t' 'BEGIN{OFS="\t"}
+    # 4. Count unique samples in the cohort sharing >= 50% reciprocal overlap and same CNV type
+    bedtools intersect -a query_cnvs.bed -b all_cohort_cnvs.bed -f 0.5 -r -wao | \
+    awk -F'\\t' -v an="\$cohort_an" 'BEGIN{OFS="\\t"}
     {
         row_idx = \$4;
         q_type  = \$5;
         c_type  = \$9;
-        ac      = \$10;
-        an      = \$11;
-        af      = \$12;
+        c_samp  = \$10;
 
-        # Initialize default 0 if no matching CNV type overlapped
-        if (!(row_idx in max_af)) {
-            max_ac[row_idx] = 0;
-            max_an[row_idx] = 0;
-            max_af[row_idx] = 0;
+        if (!(row_idx in seen_row)) {
+            seen_row[row_idx] = 1;
+            count[row_idx] = 0;
         }
-
-        # Only count if CNV type matches (DEL vs DUP) and keep highest AF if multiple sub-segments overlap
-        if (q_type == c_type && af != "." && (af + 0) > (max_af[row_idx] + 0)) {
-            max_ac[row_idx] = ac;
-            max_an[row_idx] = an;
-            max_af[row_idx] = af;
+        if (q_type == c_type && c_samp != "." && !seen_pair[row_idx SUBSEP c_samp]++) {
+            count[row_idx]++;
         }
     }
     END {
-        for (r in max_af) {
-            printf "%s\t%s\t%s\t%.4f\n", r, max_ac[r], max_an[r], max_af[r]
+        for (r in seen_row) {
+            ac = count[r];
+            printf "%s\\t%d\\t%d\\t%.4f\\n", r, ac, an, (an > 0 ? ac / an : 0)
         }
     }' | sort -k1,1n > row_af_map.tsv
 
-    # 5. Append Cohort_AC, Cohort_AN, and Cohort_AF columns back onto the original AnnotSV TSV
-    awk -F'\t' 'BEGIN{OFS="\t"}
-    NR==FNR {
-        ac[\$1] = \$2;
-        an[\$1] = \$3;
-        af[\$1] = \$4;
-        next
-    }
-    FNR==1 {
-        print \$0, "Cohort_AC", "Cohort_AN", "Cohort_AF";
-        next
-    }
-    {
-        print \$0, (FNR in ac ? ac[FNR] : 0), (FNR in an ? an[FNR] : 0), (FNR in af ? af[FNR] : "0.0000")
-    }' row_af_map.tsv ${annotsv_tsv} > ${sample_name}.annotsv.cohort_af.tsv
+    # 5. Append Cohort_AC, Cohort_AN, and Cohort_AF to AnnotSV TSV
+    awk -F'\\t' 'BEGIN{OFS="\\t"}
+    NR==FNR { ac[\$1]=\$2; an[\$1]=\$3; af[\$1]=\$4; next }
+    FNR==1  { print \$0, "Cohort_AC", "Cohort_AN", "Cohort_AF"; next }
+    { print \$0, (FNR in ac ? ac[FNR] : 0), (FNR in an ? an[FNR] : 0), (FNR in af ? af[FNR] : "0.0000") }
+    ' row_af_map.tsv ${annotsv_tsv} > ${sample_name}.annotsv.cohort_af.tsv
     """
 }
+
 
 
 
@@ -579,32 +574,19 @@ workflow cnvs {
         gatkbundle_dir
     )
     
-    // 11. Cluster cohort segments to assess internal batch frequency
-    ch_all_seg_vcfs = ch_cnv_vcfs.map { row -> row[3] }.collect()
-    ch_all_seg_tbis = ch_cnv_vcfs.map { row -> row[4] }.collect()
-    ch_ped_file = ch_ped_lines
-        .collectFile(name: 'cohort.ped', newLine: true, sort: true)
+    // 11. Collect all filtered per-sample VCFs for internal cohort frequency calculation
+    ch_all_nonref_vcfs = ch_nonref_vcfs.map { sample_name, vcf -> vcf }.collect()
 
-    ch_cohort_vcf = joint_cnv_segmentation(
-        ch_all_seg_vcfs,
-        ch_all_seg_tbis,
-        ch_intervals.filtered,
-        gatkbundle_dir,
-        ch_ped_file
-    )
-
-
-    // 12. Filter per-sample VCFs to non-reference CNVs (QS >= 20)
-    ch_nonref_vcfs = filter_nonref_cnvs(
-        ch_cnv_vcfs.map { sample_name, _int_vcf, _int_tbi, seg_vcf, seg_tbi, _ratios ->
-            tuple(sample_name, seg_vcf, seg_tbi)
-        }
-    )
-
-
-    // 13. Join with ch_hpos and annotate with AnnotSV
+    // 12. Join with ch_hpos and annotate with AnnotSV
     ch_annotsv_in  = ch_nonref_vcfs.join(ch_hpos)
     ch_annotsv_out = run_annotsv(ch_annotsv_in, annotsv_db_dir)
+
+    // 13. Append internal Cohort_AC, Cohort_AN, and Cohort_AF to each sample's AnnotSV table
+    ch_final_tsv = merge_cohort_af(
+        ch_annotsv_out,
+        ch_all_nonref_vcfs
+    )
+
 
     // 14. Append internal Cohort_AC, Cohort_AN, and Cohort_AF to each sample's AnnotSV table
     merge_cohort_af(
