@@ -364,7 +364,7 @@ process run_annotsv {
 
 
 process merge_cohort_af {
-    container 'quay.io/biocontainers/mulled-v2-fe8faa35dbf6dc65a0f7f5d4ea12e31a79f73e40:219b6c272b25e7e642ae3ff0bf0c5c81a5135ab4-0'
+    container 'docker://dovelleiro/cbra.bcftools:1.23'
     publishDir "${params.outdir_vcfs}/cnvs/final_annotated", mode: 'copy'
     cpus 2
     memory 4.GB
