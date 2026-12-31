@@ -20,6 +20,7 @@ UnlostDx organizes its Nextflow processes into four modular stages—from raw FA
 | **Calling** | [`genotypegvcfs`](genotypegvcfs.md) | Performs joint genotyping on merged GVCFs |
 | **Calling** | [`bcftools_norm`](bcftools_norm.md) | Left-aligns indels and splits multiallelic variants prior to filtering |
 | **Calling** | [`gatk_filtervcf`](gatk_filtervcf.md) | Applies GATK hard filters to normalized variants |
+| **Calling** | [`cnv_bam_to_txt`](cnv_bam_to_txt.md) | Generation of txt files to inspect CNV samples clusters |
 | **Prioritization** | [`annotate_vcf`](annotate_vcf.md) | Annotates filtered variants with VEP, CADD, SpliceAI, and dbNSFP |
 | **Prioritization** | [`vcf_to_text`](vcf_to_text.md) | Exports VEP-annotated VCF fields into a tab-separated table |
 | **Prioritization** | [`exomiser_params`](exomiser_params.md) | Generates sample HPO configs for `phenixPrioritiser` and `hiPhivePrioritiser` |
