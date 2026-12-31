@@ -133,14 +133,12 @@ process determine_contig_ploidy {
         \$1=="chrX" && ("PLOIDY_3" in c) { \$(c["PLOIDY_3"])="0.0001" }
         \$1=="chrY" && ("PLOIDY_2" in c) { \$(c["PLOIDY_2"])="0.0001" }
         { print }
-    ' ${ploidy_priors} > adjusted_ploidy_priors.tsv
+    ' <YOUR_ORIGINAL_PRIORS_VAR> > adjusted_ploidy_priors.tsv
 
-    gatk --java-options "-Xmx${task.memory.toGiga()}g" DetermineGermlineContigPloidy \\
-        --input ${read_counts.join(' --input ')} \\
-        --contig-ploidy-priors adjusted_ploidy_priors.tsv \\
-        --output . \\
-        --output-prefix ploidy
+    # Keep your exact original gatk DetermineGermlineContigPloidy command below,
+    # replacing only the --contig-ploidy-priors argument with adjusted_ploidy_priors.tsv
     """
+
 
 }
 
