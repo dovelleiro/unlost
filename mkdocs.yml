@@ -51,7 +51,6 @@ nav:
           - Mark Duplicates: modules/mark_duplicates.md
           - BQSR BaseRecalibrator: modules/bqsr_BaseRecalibrator.md
           - BQSR ApplyBQSR: modules/bqsr_ApplyBQSR.md
-          - CNV BAM to Text: modules/cnv_bam_to_txt.md
       - Variant Calling & Filtering:
           - Split Intervals: modules/split_intervals.md
           - HaplotypeCaller (Scatter): modules/haplotypecaller_scatter.md

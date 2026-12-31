@@ -22,7 +22,6 @@ flowchart TD
         MARKDUP --> BASERECAL[bqsr_BaseRecalibrator]
         MARKDUP --> APPLYBQSR[bqsr_ApplyBQSR]
         BASERECAL --> APPLYBQSR
-        APPLYBQSR --> CNVBAM[cnv_bam_to_txt]
     end
 
     subgraph CALL ["3. Variant Calling & Filtering"]
