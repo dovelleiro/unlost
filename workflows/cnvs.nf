@@ -176,6 +176,12 @@ process check_ploidy_vs_sex {
         status=OK
         if [ -z "\$sex" ]; then
             status=NAME_NOT_IN_SHEET
+        elif [ "\$sex" = "U" ]; then
+            case "\$x,\$y" in
+                1,1) status=INFERRED_MALE ;;
+                2,0) status=INFERRED_FEMALE ;;
+                *)   status=ATYPICAL_REVIEW ;;
+            esac
         elif [ "\$x,\$y" != "\$expected" ]; then
             status=MISMATCH
             echo "WARNING: \$name ploidy X=\$x Y=\$y does not match reported sex" >&2
@@ -272,9 +278,10 @@ workflow cnvs {
                 error "ERROR: Missing BAM index (.bai) for sample '${row.name}' (${row.bam})."
             }
             def raw_sex = row.sex?.toString()?.toUpperCase()
-            def sex = (raw_sex in ['1', 'M', 'MALE']) ? '1' :
-                      (raw_sex in ['2', 'F', 'FEMALE']) ? '2' :
-                      error("ERROR: Invalid or missing 'sex' ('${row.sex}') for sample '${row.name}'. Use 1/M or 2/F.")
+            def sex =   (raw_sex in ['1', 'M', 'MALE']) ? '1' :
+                        (raw_sex in ['2', 'F', 'FEMALE']) ? '2' :
+                        (raw_sex in [null, '', 'U', 'UNKNOWN', 'NA', '0']) ? 'U' :
+                        error("ERROR: Invalid 'sex' ('${row.sex}') for sample '${row.name}'. Use 1/M, 2/F or U.")
             def hpos = row.hpos?.toString()?.replaceAll(/['"]/, '')?.trim() ?: ""
             [ name: row.name, bam: bam_file, bai: bai_file, hpos: hpos, sex: sex ]
         }
