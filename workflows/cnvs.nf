@@ -254,6 +254,12 @@ process postprocess_germline_cnv {
 
     script:
     """
+    export PYTENSOR_FLAGS="base_compiledir=\$PWD/.pytensor"
+    export OMP_NUM_THREADS=${task.cpus}
+    export OPENBLAS_NUM_THREADS=${task.cpus}
+    export MKL_NUM_THREADS=${task.cpus}
+    export NUMEXPR_NUM_THREADS=${task.cpus}
+    
     gatk PostprocessGermlineCNVCalls \
         --model-shard-path ${gcnv_model} \
         --calls-shard-path ${gcnv_calls} \
