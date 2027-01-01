@@ -675,7 +675,7 @@ workflow cnvs {
     def annotsv_db_dir = file(params.cnv_annotsv_db, checkIfExists: true)
     file("${gatkbundle_dir}/Homo_sapiens_assembly38.fasta", checkIfExists: true)
     file("${gatkbundle_dir}/Homo_sapiens_assembly38.dict", checkIfExists: true)
-    def panel_file = params.panel ? file(params.cnv_panel, checkIfExists: true) : file("${workDir}/NO_PANEL")
+    def panel_file = params.panel ? file(params.panel, checkIfExists: true) : file("${workDir}/NO_PANEL")
 
 
     // 3. Parse the sample sheet once (name, bam, hpos, sex) and validate BAM + BAI files
