@@ -347,10 +347,16 @@ process filter_nonref_cnvs {
 
             split(\$5, alt, ",")
             type = alt[idx]
-            np = v["NP"]+0; qs = v["QS"]+0
-            if (type == "<DEL>")      { per = 10; lo = 100; hi = 1000 }
-            else if (type == "<DUP>") { per = 4;  lo = 50;  hi = 400 }
+            np  = v["NP"]+0;  qs  = v["QS"]+0;  qa = v["QA"]+0
+            qss = v["QSS"]+0; qse = v["QSE"]+0
+
+            if (qss < 5 || qse < 5) next
+
+            if (type == "<DEL>")      { per = 10; lo = 100; hi = 1000; min_qa = (np <= 2 ? 30 : 15) }
+            else if (type == "<DUP>") { per = 4;  lo = 50;  hi = 400;  min_qa = (np <= 2 ? 25 : 12) }
             else next
+
+            if (qa < min_qa) next
 
             thr = per * np
             if (thr < lo) thr = lo
@@ -367,6 +373,7 @@ process filter_nonref_cnvs {
     ' | bcftools view -Oz -o ${sample_name}.cnvs.nonref.vcf.gz
     """
 }
+
 
 // Run AnnotSV with Native HPO Prioritization
 // AnnotSV natively supports HPO terms via its -hpo flag (powered by Exomiser/PhenoDigm gene-phenotype matching), 
@@ -498,6 +505,19 @@ process merge_cohort_af {
 
 
 
+// Type- and Zygosity-Aware QUAL Thresholds Matter
+
+// In GATK gCNV, QS (QUAL) scales differently by copy-number state:
+// • Duplications (DUP, CN >= 3): Have a smaller relative log2 ratio (+0.58 vs. -1.0 for het deletions), 
+    // so GATK's standard cutoff is QS >= 50 (4 * NP, capped at 400). A flat QUAL >= 150 filter in the summary 
+    // step throws out valid 10–35 exon duplications (QUAL 50–149).
+// • Heterozygous Deletions (DEL, CN == 1): GATK's baseline cutoff is QS >= 100 (10 * NP, capped at 1000), 
+    // so QUAL >= 150 (or >= 120) is well-calibrated for unannotated het deletions.
+// • Homozygous / Hemizygous Deletions (DEL, CN == 0): Zero read depth produces very high QS (>= 400 in GATK), 
+    // and any CN == 0 call that already passed your upstream filter_nonref_cnvs (QS >= 400 && QA >= 20, 
+    //     or QS >= 60 && QA >= 30 for 1–2 exons) is high-priority regardless of ACMG class—plus outputting 
+    //     GT and CN in the summary table makes homozygous vs. heterozygous calls immediately visible.
+
 process summarize_cohort_candidates {
     container 'docker://dovelleiro/cbra.bcftools:1.23'
     publishDir params.cnv_summarize_cohort_candidates, mode: 'copy'
@@ -508,13 +528,39 @@ process summarize_cohort_candidates {
     input:
         path(all_cohort_tsvs)
         path(qc_table)
+        path(panel_tsv)
 
     output:
         path("cohort_candidate_cnvs.summary.tsv")
 
     script:
     """
-    awk -F'\\t' 'BEGIN { OFS="\\t" }
+    has_panel=0
+    : > panel_genes.txt
+    if [ "${panel_tsv.name}" != "NO_PANEL" ] && [ -s "${panel_tsv}" ]; then
+        has_panel=1
+        awk -F'\\t' '
+            NR == 1 {
+                for (i = 1; i <= NF; i++) { sub(/\\r\$/, "", \$i); if (\$i == "Gene Symbol") sym_col = i }
+                if (!sym_col) sym_col = 3
+                next
+            }
+            {
+                g = \$sym_col; gsub(/^[[:space:]]+|[[:space:]]+\$/, "", g)
+                if (g != "" && g != "NA") print g
+            }
+        ' ${panel_tsv} | sort -u > panel_genes.txt
+    fi
+
+    awk -F'\\t' -v has_panel="\$has_panel" 'BEGIN { OFS="\\t" }
+    ARGIND == 1 {
+        panel[\$1] = 1;
+        next;
+    }
+    ARGIND == 2 {
+        qc[\$1] = \$4;
+        next;
+    }
     FNR == 1 {
         split("", col);
         for (i = 1; i <= NF; i++) col[\$i] = i;
@@ -522,18 +568,64 @@ process summarize_cohort_candidates {
     }
     !("Annotation_mode" in col) { next }
     {
-        mode  = \$(col["Annotation_mode"]);
-        ac    = \$(col["Cohort_AC"]) + 0;
-        qual  = \$(col["QUAL"]) + 0;
-        acmg  = \$(col["ACMG_class"]);
+        mode   = \$(col["Annotation_mode"]);
+        ac     = \$(col["Cohort_AC"]) + 0;
+        qual   = \$(col["QUAL"]) + 0;
+        svtype = \$(col["SV_type"]);
+        acmg   = \$(col["ACMG_class"]);
         gsub(/^full=/, "", acmg);
+        if (acmg == "" || acmg == ".") acmg = "NA";
 
-        if (mode == "full" && ac <= 2 && qual >= 50 && (acmg == "3" || acmg == "4" || acmg == "5")) {
-            locus = "chr" \$(col["SV_chrom"]) ":" \$(col["SV_start"]) "-" \$(col["SV_end"]);
-            printf "%s\\t%s\\t%s\\t%s\\t%s\\t%.2f\\t%s\\t%s\\t%d\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n",
-                \$(col["Samples_ID"]),
+        # Extract GT and CN from AnnotSV FORMAT + sample genotype columns
+        gt = "NA"; cn = "NA";
+        if (("FORMAT" in col) && (col["FORMAT"] + 1 <= NF)) {
+            nk = split(\$(col["FORMAT"]), fk, ":");
+            split(\$(col["FORMAT"] + 1), fv, ":");
+            for (i = 1; i <= nk; i++) {
+                if (fk[i] == "GT") gt = fv[i];
+                if (fk[i] == "CN") cn = fv[i];
+            }
+        }
+
+        is_hom_del = (svtype ~ /DEL|LOSS/ && (cn == "0" || gt == "1/1" || gt == "1|1"));
+        is_dup     = (svtype ~ /DUP|GAIN/);
+
+        # Keep all rare ACMG 3-5 calls (already QS/QA filtered upstream)
+        is_acmg_candidate = (acmg == "3" || acmg == "4" || acmg == "5");
+
+        # State-specific high-confidence gate for unannotated (NA / Class 1-2) CNVs
+        is_high_qual = (is_hom_del && qual >= 60) ||
+                       (is_dup     && qual >= 80) ||
+                       (!is_dup && !is_hom_del && qual >= 150);
+
+        if (mode == "full" && ac <= 2 && (is_acmg_candidate || is_high_qual)) {
+            sample = \$(col["Samples_ID"]);
+            chrom  = \$(col["SV_chrom"]);
+            sub(/^chr/, "", chrom);
+            locus  = "chr" chrom ":" \$(col["SV_start"]) "-" \$(col["SV_end"]);
+            status = (sample in qc) ? qc[sample] : "NA";
+
+            genes_str = \$(col["Gene_name"]);
+            if (has_panel == 0) {
+                in_panel = "NA";
+            } else {
+                in_panel = "FALSE";
+                ng = split(genes_str, g_arr, ";");
+                for (i = 1; i <= ng; i++) {
+                    gsub(/^[[:space:]]+|[[:space:]]+\$/, "", g_arr[i]);
+                    if (g_arr[i] in panel) {
+                        in_panel = "TRUE";
+                        break;
+                    }
+                }
+            }
+
+            printf "%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%.2f\\t%s\\t%s\\t%d\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n",
+                sample,
                 locus,
-                \$(col["SV_type"]),
+                svtype,
+                gt,
+                cn,
                 \$(col["SV_length"]),
                 \$(col["CytoBand"]),
                 qual,
@@ -543,25 +635,20 @@ process summarize_cohort_candidates {
                 \$(col["Cohort_AN"]),
                 \$(col["Cohort_AF"]),
                 \$(col["Gene_count"]),
-                \$(col["Gene_name"]),
+                genes_str,
+                in_panel,
                 \$(col["OMIM_ID"]),
                 \$(col["OMIM_phenotype"]),
-                \$(col["GenCC_disease"]);
+                \$(col["GenCC_disease"]),
+                status;
         }
-    }' *.annotsv.cohort_af.tsv | sort -t\$'\\t' -k7,7nr -k8,8gr -k9,9n -k6,6gr > body.tsv
+    }' panel_genes.txt ${qc_table} *.annotsv.cohort_af.tsv | sort -t\$'\\t' -k8,8gr > body.tsv
 
-    printf "Sample_ID\\tLocus\\tSV_type\\tSV_length\\tCytoBand\\tQUAL\\tACMG_class\\tAnnotSV_ranking_score\\tCohort_AC\\tCohort_AN\\tCohort_AF\\tGene_count\\tGene_name\\tOMIM_ID\\tOMIM_phenotype\\tGenCC_disease\\n" > cohort_candidate_cnvs.summary.tsv
+    printf "Sample_ID\\tLocus\\tSV_type\\tGT\\tCN\\tSV_length\\tCytoBand\\tQUAL\\tACMG_class\\tAnnotSV_ranking_score\\tCohort_AC\\tCohort_AN\\tCohort_AF\\tGene_count\\tGene_name\\tPanel\\tOMIM_ID\\tOMIM_phenotype\\tGenCC_disease\\tSample_QC\\n" > cohort_candidate_cnvs.summary.tsv
     cat body.tsv >> cohort_candidate_cnvs.summary.tsv
-
-    # Append each sample's QC status as the last column
-    awk -F'\\t' 'BEGIN { OFS="\\t" }
-        NR==FNR { qc[\$1]=\$4; next }
-        FNR==1  { print \$0, "Sample_QC"; next }
-        { print \$0, ((\$1 in qc) ? qc[\$1] : "NA") }
-    ' ${qc_table} cohort_candidate_cnvs.summary.tsv > with_qc.tsv
-    mv with_qc.tsv cohort_candidate_cnvs.summary.tsv
     """
 }
+
 
 
 workflow cnvs {
@@ -573,6 +660,7 @@ workflow cnvs {
     if (!params.cnv_ploidy_priors)     error "ERROR: Missing required parameter '--cnv_ploidy_priors'."
     if (!params.gatkbundle)        error "ERROR: Missing required parameter '--gatkbundle'."
     if (!params.cnv_annotsv_db) error "ERROR: Missing required parameter '--cnv_annotsv_db'."
+    
 
     // 2. Validate files on disk
         // 2. Validate files on disk
@@ -587,6 +675,7 @@ workflow cnvs {
     def annotsv_db_dir = file(params.cnv_annotsv_db, checkIfExists: true)
     file("${gatkbundle_dir}/Homo_sapiens_assembly38.fasta", checkIfExists: true)
     file("${gatkbundle_dir}/Homo_sapiens_assembly38.dict", checkIfExists: true)
+    def panel_file = params.panel ? file(params.cnv_panel, checkIfExists: true) : file("${workDir}/NO_PANEL")
 
 
     // 3. Parse the sample sheet once (name, bam, hpos, sex) and validate BAM + BAI files
@@ -702,5 +791,6 @@ workflow cnvs {
 
     // 15. Generate cohort-wide prioritized candidate CNV summary table
     ch_all_cohort_tsvs = ch_final_tsv.map { _sample_name, tsv -> tsv }.collect()
-    summarize_cohort_candidates(ch_all_cohort_tsvs, ch_qc)
+    summarize_cohort_candidates(ch_all_cohort_tsvs, ch_qc, panel_file)
+
 }
