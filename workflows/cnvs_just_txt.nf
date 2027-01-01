@@ -72,13 +72,7 @@ workflow cnvs_just_txt {
         // 2. Validate files on disk
     def samples_file    = file(params.samples, checkIfExists: true)
     def cnv_bed_file    = file(params.cnv_bed, checkIfExists: true)
-    def map_file        = file(params.cnv_mappability_track, checkIfExists: true)
-    def map_idx_file    = file("${params.cnv_mappability_track}.idx", checkIfExists: true) // add index
-    def segdup_file     = file(params.cnv_segdup_track, checkIfExists: true)
-    def segdup_idx_file = file("${params.cnv_segdup_track}.idx", checkIfExists: true) // add index
-    def priors_file     = file(params.cnv_ploidy_priors, checkIfExists: true)
     def gatkbundle_dir  = file(params.gatkbundle, checkIfExists: true)
-    def annotsv_db_dir = file(params.cnv_annotsv_db, checkIfExists: true)
     file("${gatkbundle_dir}/Homo_sapiens_assembly38.fasta", checkIfExists: true)
     file("${gatkbundle_dir}/Homo_sapiens_assembly38.dict", checkIfExists: true)
 
@@ -103,7 +97,7 @@ workflow cnvs_just_txt {
     ch_preproc_intervals = preprocess_intervals(gatkbundle_dir, cnv_bed_file)
 
     // 5. Collect read counts per sample
-    ch_counts = collect_read_counts(
+    collect_read_counts(
         ch_rows.map { row -> tuple(row.name, row.bam, row.bai) },
         gatkbundle_dir,
         ch_preproc_intervals
