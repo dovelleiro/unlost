@@ -25,7 +25,7 @@ workflow {
     } else if (selected_wf == 'cnvs') {
         cnvs()
     } else if (selected_wf == 'cnvs_just_txt') {
-        cnvs()
+        cnvs_just_txt()
     } else {
         error "Unknown workflow '${params.workflow}'. Valid options: wes, rnaseq, wes_rnaseq"
     }
