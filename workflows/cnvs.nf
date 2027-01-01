@@ -8,7 +8,7 @@ nextflow.enable.dsl = 2
 
 process preprocess_intervals {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir params.outdir_vcfs, mode: 'copy'
+    publishDir params.cnv_outdir_intervals, mode: 'copy'
     cpus 2
     memory 6.GB
     tag "Preprocess intervals"
@@ -34,7 +34,7 @@ process preprocess_intervals {
 
 process collect_read_counts {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir "${params.outdir_vcfs}/cnvs/counts", mode: 'copy'
+    publishDir params.cnv_read_counts, mode: 'copy'
     cpus 4
     memory 10.GB
     tag "CollectReadCounts on ${sample_name}"
@@ -61,7 +61,7 @@ process collect_read_counts {
 
 process annotate_and_filter_intervals {
     container 'docker://broadinstitute/gatk:4.6.2.0'
-    publishDir "${params.outdir_vcfs}/cnvs/intervals", mode: 'copy'
+    publishDir params.cnv_filt_ann_intervals, mode: 'copy'
     cpus 4
     memory 12.GB
     tag "Annotate and Filter cohort intervals"
