@@ -274,8 +274,33 @@ process postprocess_germline_cnv {
     """
 }
 
-// Sample-level QC (Babadi et al. 2023): flag samples with > 200 raw autosomal calls
-// or > 35 autosomal calls with QS > 20. Samples are flagged, not removed.
+/*
+=======================            sample_qc            ========================
+GATK GermlineCNVCaller generates segmented VCFs (*.genotyped_segments.vcf.gz) containing 
+    every genomic segment—including normal copy-number 2 (0/0) blocks—and noisy samples 
+    (due to degraded DNA, uneven capture, or batch outliers) accumulate hundreds of 
+    false-positive autosomal segments. sample_qc implements the benchmark sample-QC 
+    thresholds from Babadi et al. (2023) across all cohort samples:
+        1. Loops through every sample's segmented VCF: Extracts the sample ID (bcftools query -l) 
+            and streams all variant records without the header (bcftools view -H).
+        2. Restricts to autosomes (chr1–chr22): Matches \$1 ~ /^(chr)?[0-9]+\$/ so normal 
+            male hemizygous chrX/chrY segments (CN=1) are not miscounted as CNV noise.
+        3. Counts non-reference autosomal segments: Identifies any segment where either:
+            • GT explicitly carries an alternate allele (1–9, e.g., 0/1, 1/1, 1/2), or
+            • GT is a GATK no-call (./.) but the estimated copy number CN is not 2 
+                (catching ungenotyped CN=3 duplications or CN=1/0 deletions).
+        4. Tracks two burden metrics per sample:
+            • Raw_autosomal_calls (raw): Total number of non-reference autosomal segments 
+                regardless of quality score.
+            • Calls_QS_gt20 (good): Number of non-reference autosomal segments with segment 
+                quality score QS > 20.
+        5. Assigns PASS or FAIL (sample_qc.tsv): Flags a sample as FAIL if 
+            Raw_autosomal_calls > 200 or Calls_QS_gt20 > 35 (and PASS otherwise). 
+                Samples are flagged rather than discarded so you can still inspect potential 
+                true pathogenic CNVs in a noisy sample while knowing its background 
+                false-positive rate is elevated.
+*/
+
 process sample_qc {
     container 'docker://dovelleiro/cbra.bcftools:1.23'
     publishDir params.cnv_sample_qc, mode: 'copy'
@@ -312,11 +337,51 @@ process sample_qc {
     """
 }
 
-// Keep non-reference segments passing size-scaled QS thresholds (Babadi et al. 2023).
-//   DEL: QS >= min(1000, max(100, 10*NP))    DUP: QS >= min(400, max(50, 4*NP))
-// DEL/DUP is taken from the ALT allele that GT points to, so male chrX/chrY calls
-// and records listing ALT=<DEL>,<DUP> are handled. Output is rewritten to a single
-// ALT allele (GT index 1) and QUAL is set to QS for downstream steps.
+/* 
+=======================       filter_nonref_cnvs        ========================
+Raw GATK genotyped_segments.vcf.gz files cannot be fed directly into AnnotSV because they 
+contain thousands of 0/0 reference segments, multi-allelic <DEL>,<DUP> rows, and low-confidence 
+GC waves. filter_nonref_cnvs cleans and filters each sample's VCF in six steps:
+    1. Preserves VCF headers (/^#/ { print; next }): Keeps all ## contig/FORMAT/INFO 
+        definitions and the #CHROM header intact.
+    2. Determines whether the segment is a <DEL> or <DUP>:
+        • Genotyped calls (GT has 1–9): Looks up the highest alternate allele index 
+            in GT (e.g., 0/1 → index 1; 0/2 → index 2) and selects the corresponding 
+            allele from ALT (<DEL> or <DUP>).
+        • Ungenotyped calls (GT is ./. or .): Infers the event from CN relative to 
+            expected chromosome ploidy (CN >= 3 → <DUP> and CN < 2 → <DEL> 
+            on autosomes; CN == 0 → <DEL>, CN >= 3 → <DUP>, or CN == 2 
+            with ALT == "<DUP>" on chrX/chrY). Reference (0/0 / CN == 2) 
+            segments are discarded.
+    3. Filters blurry segment boundaries (QSS < 5 || QSE < 5):
+        • QSS (Quality of Segment Start) and QSE (Quality of Segment End) measure 
+            how sharply the copy-number step changes at the breakpoints. 
+            Rejecting segments where either boundary has QSS < 5 or QSE < 5 
+            eliminates gradual GC-content waves across chromosome arms.
+    4. Enforces minimum average per-exon quality (QA):
+        • QA is the average quality across all targets (NP) inside the segment.
+        • Deletions (<DEL>): Requires QA >= 30 for 1–2 exon calls (NP <= 2) 
+            and QA >= 15 for multi-exon calls (NP >= 3).
+        • Duplications (<DUP>): Requires QA >= 15 for 1–2 exon calls and QA >= 6 
+            for multi-exon calls (calibrated lower because a 3-copy gain 
+            produces a +0.58 log2 shift vs. -1.0 for a 1-copy loss).
+    5. Applies size-scaled total segment quality (QS) thresholds (Babadi et al. 2023):
+        • Scales the minimum required QS linearly with the number of captured 
+            targets (NP), clamped between a floor (lo) and ceiling (hi):
+            • <DEL>: QS >= clamp(10 * NP, 100, 1000) (at least 100 for small deletions, 
+                scaling up to 1000 for >= 100 exons).
+            • <DUP>: QS >= clamp(4 * NP, 50, 400) (at least 50 for small duplications, 
+                scaling up to 400 for >= 100 exons).
+    6. Normalizes VCF fields for downstream AnnotSV & cohort frequency merging:
+        • Collapses multi-allelic ALT strings (<DEL>,<DUP>) down to the 
+            single called allele (<DEL> or <DUP>).
+        • Rewrites GT so any called allele becomes 1 (e.g., 0/2 → 0/1, ./. 
+            with CN=3 → 0/1, ./. with CN=0 → 1/1, haploid → 1).
+        • Copies QS into the VCF QUAL column ($6 = qs) so AnnotSV and 
+            summarize_cohort_candidates can sort and filter directly on QUAL, 
+            then compresses the output with bcftools view -Oz into ${sample_name}.cnvs.nonref.vcf.gz.
+*/
+
 process filter_nonref_cnvs {
     container 'docker://dovelleiro/cbra.bcftools:1.23'
     publishDir params.cnv_filter_nonref_cnvs, mode: 'copy'
@@ -332,7 +397,6 @@ process filter_nonref_cnvs {
 
     script:
     """
-    set -o pipefail
     bcftools view ${seg_vcf} | awk -F'\\t' 'BEGIN { OFS="\\t" }
         /^#/ { print; next }
         {
@@ -342,19 +406,34 @@ process filter_nonref_cnvs {
 
             na = split(v["GT"], g, /[\\/|]/)
             idx = 0
-            for (i=1; i<=na; i++) if (g[i]+0 > idx) idx = g[i]+0
-            if (idx == 0) next
+            for (i=1; i<=na; i++) if (g[i] ~ /^[1-9]\$/ && g[i]+0 > idx) idx = g[i]+0
 
             split(\$5, alt, ",")
-            type = alt[idx]
+            cn = v["CN"] + 0
+            type = ""
+
+            if (idx > 0) {
+                type = alt[idx]
+            } else if (v["GT"] ~ /^\\./) {
+                # Recover high-confidence CNVs where GATK left GT as ./.
+                if (\$1 ~ /^(chr)?[0-9]+\$/) {
+                    if (cn >= 3)      type = "<DUP>"
+                    else if (cn < 2)  type = "<DEL>"
+                } else {
+                    if (cn == 0)      type = "<DEL>"
+                    else if (cn >= 3) type = "<DUP>"
+                    else if (cn == 2 && \$5 == "<DUP>") type = "<DUP>"
+                }
+            }
+            if (type != "<DEL>" && type != "<DUP>") next
+
             np  = v["NP"]+0;  qs  = v["QS"]+0;  qa = v["QA"]+0
             qss = v["QSS"]+0; qse = v["QSE"]+0
 
             if (qss < 5 || qse < 5) next
 
             if (type == "<DEL>")      { per = 10; lo = 100; hi = 1000; min_qa = (np <= 2 ? 30 : 15) }
-            else if (type == "<DUP>") { per = 4;  lo = 50;  hi = 400;  min_qa = (np <= 2 ? 25 : 12) }
-            else next
+            else if (type == "<DUP>") { per = 4;  lo = 50;  hi = 400;  min_qa = (np <= 2 ? 15 : 6)  }
 
             if (qa < min_qa) next
 
@@ -364,7 +443,13 @@ process filter_nonref_cnvs {
             if (qs < thr) next
 
             gt = v["GT"]
-            gsub(/[1-9]/, "1", gt)
+            if (gt ~ /^\\./) {
+                if (na == 1) gt = "1"
+                else gt = (cn == 0 ? "1/1" : "0/1")
+            } else {
+                gsub(/[1-9]/, "1", gt)
+            }
+
             out = ""
             for (i=1; i<=nk; i++) out = out (i>1 ? ":" : "") (key[i]=="GT" ? gt : val[i])
             \$5 = type; \$6 = qs; \$10 = out
@@ -373,6 +458,7 @@ process filter_nonref_cnvs {
     ' | bcftools view -Oz -o ${sample_name}.cnvs.nonref.vcf.gz
     """
 }
+
 
 
 // Run AnnotSV with Native HPO Prioritization
