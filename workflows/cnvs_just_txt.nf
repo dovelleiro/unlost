@@ -96,19 +96,8 @@ workflow cnvs_just_txt {
             if (!bai_file.exists()) {
                 error "ERROR: Missing BAM index (.bai) for sample '${row.name}' (${row.bam})."
             }
-            def raw_sex = row.sex?.toString()?.toUpperCase()
-            def sex =   (raw_sex in ['1', 'M', 'MALE']) ? '1' :
-                        (raw_sex in ['2', 'F', 'FEMALE']) ? '2' :
-                        (raw_sex in [null, '', 'U', 'UNKNOWN', 'NA', '0']) ? 'U' :
-                        error("ERROR: Invalid 'sex' ('${row.sex}') for sample '${row.name}'. Use 1/M, 2/F or U.")
-            def hpos = row.hpos?.toString()?.replaceAll(/['"]/, '')?.trim() ?: ""
-            [ name: row.name, bam: bam_file, bai: bai_file, hpos: hpos, sex: sex ]
+            [ name: row.name, bam: bam_file, bai: bai_file]
         }
-
-    ch_hpos = ch_rows.map { row -> tuple(row.name, row.hpos) }
-    ch_sex_table = ch_rows
-        .map { row -> "${row.name}\t${row.sex}" }
-        .collectFile(name: 'sex_table.tsv', newLine: true, sort: true)
 
     // 4. Preprocess intervals once
     ch_preproc_intervals = preprocess_intervals(gatkbundle_dir, cnv_bed_file)
