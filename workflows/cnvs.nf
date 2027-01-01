@@ -210,15 +210,7 @@ process germline_cnv_caller {
 
     script:
     def input_tsvs = tsv_files.collect { file -> "-I ${file}" }.join(' ')
-    // Exome tuning (GATK tutorial values), on by default. Disable with --gcnv_sensitive false
-    def tuning = "${params.gcnv_sensitive}" != 'false' ? [
-        '--class-coherence-length 1000',
-        '--cnv-coherence-length 1000',
-        '--enable-bias-factors false',
-        '--interval-psi-scale 1.0E-6',
-        '--log-mean-bias-standard-deviation 0.01',
-        '--sample-psi-scale 1.0E-6'
-    ].join(' ') : ''
+
     """
     export PYTENSOR_FLAGS="base_compiledir=\$PWD/.pytensor"
     export OMP_NUM_THREADS=${task.cpus}
@@ -233,7 +225,6 @@ process germline_cnv_caller {
         --contig-ploidy-calls ${ploidy_calls} \
         --annotated-intervals ${annotated_intervals} \
         --interval-merging-rule OVERLAPPING_ONLY \
-        ${tuning} \
         --output . \
         --output-prefix cohort
     """
