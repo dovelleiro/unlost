@@ -185,7 +185,53 @@ process check_ploidy_vs_sex {
     """
 }
 
+process germline_cnv_caller {
+    container 'docker://broadinstitute/gatk:4.6.2.0'
+    publishDir "${params.outdir_vcfs}/cnvs/gcnv_calls", mode: 'copy'
+    cpus 20
+    memory 80.GB
+    tag "GermlineCNVCaller (Cohort)"
 
+    input:
+        path(filtered_intervals)
+        path(annotated_intervals)
+        path(tsv_files)
+        path(ploidy_calls)
+
+    output:
+        path("cohort-model"), emit: model
+        path("cohort-calls"), emit: calls
+
+    script:
+    def input_tsvs = tsv_files.collect { "-I ${it}" }.join(' ')
+    // Exome tuning (GATK tutorial values), on by default. Disable with --gcnv_sensitive false
+    def tuning = "${params.gcnv_sensitive}" != 'false' ? [
+        '--class-coherence-length 1000',
+        '--cnv-coherence-length 1000',
+        '--enable-bias-factors false',
+        '--interval-psi-scale 1.0E-6',
+        '--log-mean-bias-standard-deviation 0.01',
+        '--sample-psi-scale 1.0E-6'
+    ].join(' ') : ''
+    """
+    export PYTENSOR_FLAGS="base_compiledir=\$PWD/.pytensor"
+    export OMP_NUM_THREADS=${task.cpus}
+    export OPENBLAS_NUM_THREADS=${task.cpus}
+    export MKL_NUM_THREADS=${task.cpus}
+    export NUMEXPR_NUM_THREADS=${task.cpus}
+
+    gatk GermlineCNVCaller \
+        --run-mode COHORT \
+        -L ${filtered_intervals} \
+        ${input_tsvs} \
+        --contig-ploidy-calls ${ploidy_calls} \
+        --annotated-intervals ${annotated_intervals} \
+        --interval-merging-rule OVERLAPPING_ONLY \
+        ${tuning} \
+        --output . \
+        --output-prefix cohort
+    """
+}
 
 workflow cnvs {
     // 1. Validate required parameters
@@ -280,5 +326,13 @@ workflow cnvs {
     )
     
     check_ploidy_vs_sex(ch_ploidy.calls, ch_sex_table)
+
+    // 9. Call CNVs across cohort
+    ch_gcnv = germline_cnv_caller(
+        ch_intervals.filtered,
+        ch_intervals.annotated,
+        ch_all_tsvs,
+        ch_ploidy.calls
+    )
 
 }

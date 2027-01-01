@@ -11,3 +11,6 @@ containers/*.sif
 Thumbs.db
 .vscode/
 .idea/
+
+# old files to compare
+*back.*
