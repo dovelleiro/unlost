@@ -99,6 +99,92 @@ process annotate_and_filter_intervals {
     """
 }
 
+process determine_contig_ploidy {
+    container 'docker://broadinstitute/gatk:4.6.2.0'
+    publishDir params.cnv_determine_contig_ploidy, mode: 'copy'
+    cpus 8
+    memory 16.GB
+    tag "DetermineGermlineContigPloidy (Cohort)"
+
+    input:
+        path(filtered_intervals)
+        path(tsv_files)
+        path(ploidy_priors)
+
+    output:
+        path("ploidy-model"), emit: model
+        path("ploidy-calls"), emit: calls
+
+    script:
+    def input_tsvs = tsv_files.collect { "-I ${it}" }.join(' ')
+    """
+    export PYTENSOR_FLAGS="base_compiledir=\$PWD/.pytensor"
+    export OMP_NUM_THREADS=${task.cpus}
+    export OPENBLAS_NUM_THREADS=${task.cpus}
+    export MKL_NUM_THREADS=${task.cpus}
+    export NUMEXPR_NUM_THREADS=${task.cpus}
+
+    # Down-weight XXX / XYY in WES. Fails loudly if the expected columns are absent.
+    awk -F'\\t' 'BEGIN { OFS="\\t" }
+        NR==1 {
+            for (i=1; i<=NF; i++) { sub(/\\r\$/, "", \$i); c[\$i]=i }
+            if (!("PLOIDY_PRIOR_2" in c) || !("PLOIDY_PRIOR_3" in c)) {
+                print "ERROR: priors need PLOIDY_PRIOR_2 and PLOIDY_PRIOR_3 columns" > "/dev/stderr"
+                exit 1
+            }
+            print; next
+        }
+        \$1=="chrX" { \$(c["PLOIDY_PRIOR_3"])="0.0001" }
+        \$1=="chrY" { \$(c["PLOIDY_PRIOR_2"])="0.0001" }
+        { print }
+    ' ${ploidy_priors} > adjusted_ploidy_priors.tsv
+
+    gatk DetermineGermlineContigPloidy \
+        -L ${filtered_intervals} \
+        --interval-merging-rule OVERLAPPING_ONLY \
+        ${input_tsvs} \
+        --contig-ploidy-priors adjusted_ploidy_priors.tsv \
+        --output . \
+        --output-prefix ploidy
+    """
+}
+
+process check_ploidy_vs_sex {
+    container 'docker://dovelleiro/cbra.bcftools:1.23'
+    publishDir params.cnv_determine_contig_ploidy, mode: 'copy'
+    cpus 1
+    memory 1.GB
+    tag "Check ploidy vs reported sex"
+
+    input:
+        path(ploidy_calls)
+        path(sex_table)
+
+    output:
+        path("sex_check.tsv")
+
+    script:
+    """
+    printf "Sample\\tReported_sex\\tchrX\\tchrY\\tStatus\\n" > sex_check.tsv
+    for d in ${ploidy_calls}/SAMPLE_*; do
+        name=\$(cat \$d/sample_name.txt)
+        sex=\$(awk -F'\\t' -v n="\$name" '\$1==n { print \$2 }' ${sex_table})
+        x=\$(awk -F'\\t' '\$1=="chrX" { print \$2 }' \$d/contig_ploidy.tsv)
+        y=\$(awk -F'\\t' '\$1=="chrY" { print \$2 }' \$d/contig_ploidy.tsv)
+        expected="2,0"
+        if [ "\$sex" = "1" ]; then expected="1,1"; fi
+        status=OK
+        if [ -z "\$sex" ]; then
+            status=NAME_NOT_IN_SHEET
+        elif [ "\$x,\$y" != "\$expected" ]; then
+            status=MISMATCH
+            echo "WARNING: \$name ploidy X=\$x Y=\$y does not match reported sex" >&2
+        fi
+        printf "%s\\t%s\\t%s\\t%s\\t%s\\n" "\$name" "\$sex" "\$x" "\$y" "\$status" >> sex_check.tsv
+    done
+    """
+}
+
 
 
 workflow cnvs {
@@ -186,6 +272,13 @@ workflow cnvs {
         segdup_idx_file
     )
 
+    // 8. Determine contig ploidy across cohort
+    ch_ploidy = determine_contig_ploidy(
+        ch_intervals.filtered,
+        ch_all_tsvs,
+        priors_file
+    )
+    
+    check_ploidy_vs_sex(ch_ploidy.calls, ch_sex_table)
 
-  
 }
