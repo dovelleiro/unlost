@@ -621,8 +621,8 @@ process summarize_cohort_candidates {
 
     script:
     """
+    set -o pipefail
     has_panel=0
-    : > panel_genes.txt
     if [ "${panel_tsv.name}" != "NO_PANEL" ] && [ -s "${panel_tsv}" ]; then
         has_panel=1
         awk -F'\\t' '
@@ -632,24 +632,32 @@ process summarize_cohort_candidates {
                 next
             }
             {
-                g = \$sym_col; gsub(/^[[:space:]]+|[[:space:]]+\$/, "", g)
+                g = \$sym_col; gsub(/^[[:space:]]+|[[:space:]]+\$/, "", g); sub(/\\r\$/, "", g)
                 if (g != "" && g != "NA") print g
             }
         ' ${panel_tsv} | sort -u > panel_genes.txt
+    else
+        echo "NO_PANEL_HEADER" > panel_genes.txt
     fi
 
-    awk -F'\\t' -v has_panel="\$has_panel" 'BEGIN { OFS="\\t" }
-    ARGIND == 1 {
-        panel[\$1] = 1;
-        next;
-    }
-    ARGIND == 2 {
-        qc[\$1] = \$4;
-        next;
-    }
+    awk -F'\\t' -v has_panel="\$has_panel" 'BEGIN { OFS="\\t"; file_idx = 0 }
     FNR == 1 {
-        split("", col);
-        for (i = 1; i <= NF; i++) col[\$i] = i;
+        file_idx++;
+        if (file_idx >= 3) {
+            split("", col);
+            for (i = 1; i <= NF; i++) { sub(/\\r\$/, "", \$i); col[\$i] = i }
+            next;
+        }
+    }
+    file_idx == 1 {
+        sub(/\\r\$/, "", \$1);
+        if (has_panel == 1 && \$1 != "") panel[\$1] = 1;
+        next;
+    }
+    file_idx == 2 {
+        if (FNR == 1) next;
+        sub(/\\r\$/, "", \$4);
+        qc[\$1] = \$4;
         next;
     }
     !("Annotation_mode" in col) { next }
@@ -662,7 +670,6 @@ process summarize_cohort_candidates {
         gsub(/^full=/, "", acmg);
         if (acmg == "" || acmg == ".") acmg = "NA";
 
-        # Extract GT and CN from AnnotSV FORMAT + sample genotype columns
         gt = "NA"; cn = "NA";
         if (("FORMAT" in col) && (col["FORMAT"] + 1 <= NF)) {
             nk = split(\$(col["FORMAT"]), fk, ":");
@@ -676,12 +683,9 @@ process summarize_cohort_candidates {
         is_hom_del = (svtype ~ /DEL|LOSS/ && (cn == "0" || gt == "1/1" || gt == "1|1"));
         is_dup     = (svtype ~ /DUP|GAIN/);
 
-        # Keep all rare ACMG 3-5 calls (already QS/QA filtered upstream)
         is_acmg_candidate = (acmg == "3" || acmg == "4" || acmg == "5");
-
-        # State-specific high-confidence gate for unannotated (NA / Class 1-2) CNVs
         is_high_qual = (is_hom_del && qual >= 60) ||
-                       (is_dup     && qual >= 80) ||
+                       (is_dup     && qual >= 60) ||
                        (!is_dup && !is_hom_del && qual >= 150);
 
         if (mode == "full" && ac <= 2 && (is_acmg_candidate || is_high_qual)) {
@@ -734,6 +738,8 @@ process summarize_cohort_candidates {
     cat body.tsv >> cohort_candidate_cnvs.summary.tsv
     """
 }
+
+
 
 
 
