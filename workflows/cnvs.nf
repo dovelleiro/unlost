@@ -699,15 +699,17 @@ process summarize_cohort_candidates {
             if (has_panel == 0) {
                 in_panel = "NA";
             } else {
-                in_panel = "FALSE";
+                matched = "";
+                split("", seen_match);
                 ng = split(genes_str, g_arr, ";");
                 for (i = 1; i <= ng; i++) {
                     gsub(/^[[:space:]]+|[[:space:]]+\$/, "", g_arr[i]);
-                    if (g_arr[i] in panel) {
-                        in_panel = "TRUE";
-                        break;
+                    if ((g_arr[i] in panel) && !(g_arr[i] in seen_match)) {
+                        seen_match[g_arr[i]] = 1;
+                        matched = (matched == "" ? g_arr[i] : matched ";" g_arr[i]);
                     }
                 }
+                in_panel = (matched != "" ? matched : "FALSE");
             }
 
             printf "%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%.2f\\t%s\\t%s\\t%d\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n",
@@ -738,6 +740,7 @@ process summarize_cohort_candidates {
     cat body.tsv >> cohort_candidate_cnvs.summary.tsv
     """
 }
+
 
 
 
